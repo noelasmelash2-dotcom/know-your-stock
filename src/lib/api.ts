@@ -1,0 +1,28 @@
+// Client side: talks only to our own API routes, never to the data provider.
+import type { SearchHit, StockData } from './types';
+
+export class ApiError extends Error {
+  constructor(public code: string) { super(code); }
+}
+
+async function get<T>(path: string): Promise<T> {
+  const res = await fetch(path);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(body.error ?? 'network');
+  return body as T;
+}
+
+export const searchStocks = (q: string) =>
+  get<{ results: SearchHit[] }>(`/api/search?q=${encodeURIComponent(q)}`).then((r) => r.results);
+
+export const getStock = (symbol: string) => get<StockData>(`/api/stock/${encodeURIComponent(symbol)}`);
+
+export function errorText(e: unknown) {
+  const code = e instanceof ApiError ? e.code : 'network';
+  switch (code) {
+    case 'missing_key': return 'The data key is not set up yet. Add FINNHUB_API_KEY to the .env file and restart.';
+    case 'rate_limited': return 'Too many lookups in a short time. Wait a minute and try again.';
+    case 'not_found': return 'We could not find that stock.';
+    default: return 'Something went wrong getting the data. Check your connection and try again.';
+  }
+}

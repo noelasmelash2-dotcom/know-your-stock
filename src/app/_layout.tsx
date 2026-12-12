@@ -1,0 +1,24 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { LevelProvider } from '@/lib/level';
+import { useColors } from '@/lib/theme';
+
+export default function RootLayout() {
+  const c = useColors();
+  return (
+    <LevelProvider>
+      <StatusBar style="auto" />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: c.bg },
+          headerTintColor: c.ink,
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: c.bg },
+        }}
+      >
+        <Stack.Screen name="index" options={{ title: 'Know Your Stock', headerShown: false }} />
+        <Stack.Screen name="stock/[symbol]" options={{ title: '' }} />
+      </Stack>
+    </LevelProvider>
+  );
+}

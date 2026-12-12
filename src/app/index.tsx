@@ -1,0 +1,92 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Body, Chip, s } from '@/components/ui';
+import { errorText, searchStocks } from '@/lib/api';
+import { useColors } from '@/lib/theme';
+import type { SearchHit } from '@/lib/types';
+
+const POPULAR = ['AAPL', 'NVDA', 'KO', 'TSLA', 'MSFT', 'AMZN'];
+
+export default function Search() {
+  const c = useColors();
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  // Debounced search as the person types.
+  useEffect(() => {
+    const term = q.trim();
+    if (!term) { setHits([]); setError(''); return; }
+    let live = true;
+    const t = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const r = await searchStocks(term);
+        if (live) { setHits(r); setError(r.length ? '' : 'No listed stocks match that search.'); }
+      } catch (e) {
+        if (live) setError(errorText(e));
+      } finally {
+        if (live) setLoading(false);
+      }
+    }, 350);
+    return () => { live = false; clearTimeout(t); };
+  }, [q]);
+
+  const open = (symbol: string) => router.push({ pathname: '/stock/[symbol]', params: { symbol } });
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+      <FlatList
+        data={hits}
+        keyExtractor={(h) => h.symbol}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 16, maxWidth: 760, width: '100%', alignSelf: 'center' }}
+        ListHeaderComponent={
+          <View style={{ gap: 12, marginBottom: 12 }}>
+            <Text style={{ fontSize: 40, lineHeight: 44, fontWeight: '800', color: c.ink, marginTop: 12 }}>
+              Know what you're buying
+            </Text>
+            <Body muted>Search any listed company by name or ticker, then pick your level.</Body>
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder="Try Apple, TSLA, Coca-Cola…"
+              placeholderTextColor={c.mute}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              onSubmitEditing={() => hits[0] && open(hits[0].symbol)}
+              accessibilityLabel="Company name or ticker"
+              style={{ fontSize: 17, minHeight: 50, borderWidth: 2, borderColor: c.ink, borderRadius: 10, paddingHorizontal: 14, color: c.ink, backgroundColor: c.card }}
+            />
+            {!q && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {POPULAR.map((p) => <Chip key={p} label={p} onPress={() => open(p)} />)}
+              </View>
+            )}
+            {loading && <ActivityIndicator color={c.teal} />}
+            {error ? <Body muted>{error}</Body> : null}
+          </View>
+        }
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() => open(item.symbol)}
+            accessibilityRole="button"
+            style={({ pressed }) => ({ paddingVertical: 14, borderBottomWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1, flexDirection: 'row', gap: 12, alignItems: 'center' })}
+          >
+            <Text style={{ fontSize: 17, fontWeight: '800', color: c.claret, minWidth: 72 }}>{item.symbol}</Text>
+            <Text style={[s.body, { color: c.ink, flex: 1 }]} numberOfLines={1}>{item.name}</Text>
+          </Pressable>
+        )}
+        ListFooterComponent={
+          <Text style={[s.small, { color: c.mute, marginTop: 24 }]}>
+            For education only, not financial advice. Data from Finnhub.
+          </Text>
+        }
+      />
+    </SafeAreaView>
+  );
+}

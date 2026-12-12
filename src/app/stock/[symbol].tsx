@@ -1,0 +1,144 @@
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Body, Bullets, Card, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
+import { errorText, getStock } from '@/lib/api';
+import { advanced, beginner, bullBear, figures, intermediate, money, pct, whatToCheck } from '@/lib/explain';
+import { useLevel } from '@/lib/level';
+import { useColors } from '@/lib/theme';
+import type { StockData } from '@/lib/types';
+
+export default function StockScreen() {
+  const { symbol } = useLocalSearchParams<{ symbol: string }>();
+  const c = useColors();
+  const { level } = useLevel();
+  const [data, setData] = useState<StockData | null>(null);
+  const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    setError('');
+    try { setData(await getStock(symbol)); } catch (e) { setError(errorText(e)); }
+  }, [symbol]);
+
+  useEffect(() => { load(); }, [load]);
+  const refresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
+
+  if (!data) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
+        <Stack.Screen options={{ title: symbol }} />
+        {error ? (
+          <>
+            <Body>{error}</Body>
+            <Pressable onPress={load} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, justifyContent: 'center', borderRadius: 10, backgroundColor: c.ink }}>
+              <Text style={[s.label, { color: c.bg }]}>Try again</Text>
+            </Pressable>
+          </>
+        ) : <ActivityIndicator color={c.teal} size="large" />}
+      </View>
+    );
+  }
+
+  const f = figures(data);
+  const fmt = (n: number) => money(n, data.currency);
+  const up = (data.change ?? 0) >= 0;
+
+  return (
+    <ScrollView
+      contentContainerStyle={{ padding: 16, paddingBottom: 48, maxWidth: 760, width: '100%', alignSelf: 'center' }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.teal} />}
+    >
+      <Stack.Screen options={{ title: data.symbol }} />
+      <Text style={{ fontSize: 48, lineHeight: 52, fontWeight: '800', color: c.claret }}>{data.symbol}</Text>
+      <Text style={{ fontSize: 20, fontWeight: '800', color: c.ink }}>{data.name}</Text>
+      <Text style={[s.small, { color: c.mute }]}>{[data.exchange, data.industry].filter(Boolean).join(' · ')}</Text>
+
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+        <Text style={{ fontSize: 34, fontWeight: '800', color: c.ink }}>{money(data.price, data.currency)}</Text>
+        {data.change != null && (
+          <Text style={{ fontSize: 18, fontWeight: '700', color: up ? c.teal : c.claret }}>
+            {up ? '▲' : '▼'} {money(Math.abs(data.change), data.currency)} ({pct(Math.abs(data.changePct ?? 0), 2)}) today
+          </Text>
+        )}
+      </View>
+      <Text style={[s.small, { color: c.mute }]}>
+        {data.price == null
+          ? 'Live price not available for this listing on the current data plan.'
+          : `Price as of ${new Date(data.quoteTime ?? data.fetchedAt).toLocaleString()}. Pull down to refresh.`}
+      </Text>
+
+      <View style={{ marginTop: 18 }}><LevelPicker /></View>
+
+      {level === 'beginner' && <Beginner data={data} />}
+      {level === 'intermediate' && <Intermediate data={data} />}
+      {level === 'advanced' && <Advanced data={data} />}
+
+      {f.lo52 != null && f.hi52 != null && data.price != null && (
+        <>
+          <Heading>Where the price sits this year</Heading>
+          <Card>
+            <Body muted>The marker shows today's price between its lowest and highest of the past 52 weeks.</Body>
+            <RangeBar low={f.lo52} high={f.hi52} now={data.price} fmt={fmt} />
+          </Card>
+        </>
+      )}
+
+      <Text style={[s.small, { color: c.mute, marginTop: 28 }]}>
+        For education only, not financial advice. Data from Finnhub; figures can lag company filings. Explanations are generated from these numbers by simple rules.
+      </Text>
+    </ScrollView>
+  );
+}
+
+function Beginner({ data }: { data: StockData }) {
+  const b = beginner(data);
+  return (
+    <>
+      <Heading>In plain English</Heading>
+      <Card><Bullets items={b.summary} /></Card>
+      <Heading>How risky is it?</Heading>
+      <Card>
+        <RiskMeter step={b.risk.step} label={b.risk.level} />
+        <Body>{b.risk.text}</Body>
+      </Card>
+      <Heading>Good to know</Heading>
+      <Card><Bullets items={b.tips} /></Card>
+      <Heading>Ask yourself</Heading>
+      <Card><Bullets items={b.questions} /></Card>
+    </>
+  );
+}
+
+function Intermediate({ data }: { data: StockData }) {
+  const c = useColors();
+  const rows = intermediate(data);
+  const { bull, bear } = bullBear(data);
+  return (
+    <>
+      <Heading>Key numbers, explained</Heading>
+      <Card>{rows.map((r, i) => <MetricRow key={r.label} row={r} last={i === rows.length - 1} />)}</Card>
+      <Heading>The case for and against</Heading>
+      <View style={{ gap: 12 }}>
+        <Card title="Points in its favor">{bull.length ? <Bullets items={bull} color={c.teal} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
+        <Card title="Points to watch">{bear.length ? <Bullets items={bear} color={c.claret} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
+      </View>
+    </>
+  );
+}
+
+function Advanced({ data }: { data: StockData }) {
+  const groups = advanced(data);
+  return (
+    <>
+      {groups.map((g) => (
+        <View key={g.title}>
+          <Heading>{g.title}</Heading>
+          <Card>{g.rows.map((r, i) => <MetricRow key={r.label} row={r} last={i === g.rows.length - 1} />)}</Card>
+        </View>
+      ))}
+      <Heading>What to check next</Heading>
+      <Card><Bullets items={whatToCheck(data)} /></Card>
+    </>
+  );
+}

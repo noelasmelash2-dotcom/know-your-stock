@@ -1,0 +1,47 @@
+import { errorResponse, finnhub } from '@/lib/finnhub';
+import type { StockData } from '@/lib/types';
+
+type Quote = { c: number; d: number | null; dp: number | null; h: number; l: number; pc: number; t: number };
+type Profile = {
+  name?: string; ticker?: string; exchange?: string; finnhubIndustry?: string; country?: string;
+  currency?: string; marketCapitalization?: number; weburl?: string; logo?: string; ipo?: string;
+};
+type Metrics = { metric?: Record<string, number | string | null> };
+
+export async function GET(_request: Request, { symbol }: { symbol: string }) {
+  const sym = decodeURIComponent(symbol).toUpperCase();
+  if (!/^[A-Z0-9.\-:]{1,20}$/.test(sym)) return Response.json({ error: 'bad_symbol' }, { status: 400 });
+  try {
+    const [quote, profile, metrics] = await Promise.all([
+      finnhub<Quote>('/quote', { symbol: sym }),
+      finnhub<Profile>('/stock/profile2', { symbol: sym }),
+      finnhub<Metrics>('/stock/metric', { symbol: sym, metric: 'all' }),
+    ]);
+    if (!profile.name && !quote.c) return Response.json({ error: 'not_found' }, { status: 404 });
+    const m: Record<string, number> = {};
+    for (const [k, v] of Object.entries(metrics.metric ?? {})) if (typeof v === 'number') m[k] = v;
+    const data: StockData = {
+      symbol: sym,
+      name: profile.name ?? sym,
+      exchange: profile.exchange ?? '',
+      industry: profile.finnhubIndustry ?? '',
+      country: profile.country ?? '',
+      currency: profile.currency ?? 'USD',
+      website: profile.weburl ?? '',
+      ipo: profile.ipo ?? '',
+      // Free plan quotes cover US listings; others may come back as 0.
+      price: quote.c || null,
+      change: quote.d,
+      changePct: quote.dp,
+      dayHigh: quote.h || null,
+      dayLow: quote.l || null,
+      quoteTime: quote.t ? quote.t * 1000 : null,
+      marketCapM: profile.marketCapitalization ?? m.marketCapitalization ?? null,
+      metrics: m,
+      fetchedAt: Date.now(),
+    };
+    return Response.json(data);
+  } catch (e) {
+    return errorResponse(e);
+  }
+}

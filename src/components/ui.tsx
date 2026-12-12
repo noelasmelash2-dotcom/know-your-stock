@@ -1,0 +1,147 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { Read, Row } from '@/lib/explain';
+import { useLevel } from '@/lib/level';
+import { useColors } from '@/lib/theme';
+import type { Level } from '@/lib/types';
+
+export function Card({ title, children }: { title?: string; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={[s.card, { backgroundColor: c.card }]}>
+      {title ? <Text style={[s.h3, { color: c.ink }]}>{title}</Text> : null}
+      {children}
+    </View>
+  );
+}
+
+export function Heading({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return <Text style={[s.h2, { color: c.ink }]} accessibilityRole="header">{children}</Text>;
+}
+
+export function Body({ children, muted }: { children: ReactNode; muted?: boolean }) {
+  const c = useColors();
+  return <Text style={[s.body, { color: muted ? c.mute : c.ink }]}>{children}</Text>;
+}
+
+export function Bullets({ items, color }: { items: string[]; color?: string }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 6 }}>
+      {items.map((t) => (
+        <View key={t} style={{ flexDirection: 'row', gap: 8 }}>
+          <Text style={[s.body, { color: color ?? c.teal }]}>•</Text>
+          <Text style={[s.body, { color: c.ink, flex: 1 }]}>{t}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const READ_LABEL: Record<Read, string> = { good: 'Strong', neutral: 'Okay', watch: 'Watch' };
+
+export function MetricRow({ row, last }: { row: Row; last?: boolean }) {
+  const c = useColors();
+  const tagColor = row.read === 'good' ? c.teal : row.read === 'watch' ? c.claret : c.mute;
+  return (
+    <View style={[s.metric, !last && { borderBottomWidth: 1, borderColor: c.line }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+          <Text style={[s.label, { color: c.ink }]}>{row.label}</Text>
+          {row.read ? (
+            <Text style={[s.tag, { color: tagColor, borderColor: tagColor }]}>{READ_LABEL[row.read]}</Text>
+          ) : null}
+        </View>
+        <Text style={[s.value, { color: c.ink }]}>{row.value}</Text>
+      </View>
+      <Text style={[s.small, { color: c.mute }]}>{row.meaning}</Text>
+    </View>
+  );
+}
+
+export function RiskMeter({ step, label }: { step: number; label: string }) {
+  const c = useColors();
+  return (
+    <View accessible accessibilityLabel={`Risk level: ${label}`}>
+      <View style={{ flexDirection: 'row', gap: 4, marginVertical: 8 }}>
+        {[1, 2, 3].map((n) => (
+          <View key={n} style={{ flex: 1, height: 14, borderRadius: 4, backgroundColor: n <= step ? c.claret : c.line }} />
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={[s.small, { color: c.mute }]}>Steadier</Text>
+        <Text style={[s.label, { color: c.claret }]}>{label}</Text>
+        <Text style={[s.small, { color: c.mute }]}>Bumpier</Text>
+      </View>
+    </View>
+  );
+}
+
+export function RangeBar({ low, high, now, fmt }: { low: number; high: number; now: number; fmt: (n: number) => string }) {
+  const c = useColors();
+  const p = high > low ? Math.min(1, Math.max(0, (now - low) / (high - low))) : 0.5;
+  return (
+    <View accessible accessibilityLabel={`52-week range ${fmt(low)} to ${fmt(high)}, now ${fmt(now)}`}>
+      <View style={{ height: 10, borderRadius: 5, backgroundColor: c.line, marginTop: 12 }}>
+        <View style={{ position: 'absolute', left: `${p * 100}%`, top: -5, width: 4, height: 20, marginLeft: -2, borderRadius: 2, backgroundColor: c.teal }} />
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
+        <Text style={[s.small, { color: c.mute }]}>Low {fmt(low)}</Text>
+        <Text style={[s.small, { color: c.mute }]}>High {fmt(high)}</Text>
+      </View>
+    </View>
+  );
+}
+
+const LEVELS: { key: Level; label: string }[] = [
+  { key: 'beginner', label: 'Beginner' },
+  { key: 'intermediate', label: 'Intermediate' },
+  { key: 'advanced', label: 'Advanced' },
+];
+
+export function LevelPicker() {
+  const c = useColors();
+  const { level, setLevel } = useLevel();
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="tablist">
+      {LEVELS.map((l) => {
+        const on = l.key === level;
+        return (
+          <Pressable
+            key={l.key}
+            onPress={() => setLevel(l.key)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            style={[s.levelBtn, { borderColor: on ? c.teal : c.ink, backgroundColor: on ? c.teal : 'transparent' }]}
+          >
+            <Text style={[s.label, { color: on ? c.onTeal : c.ink }]}>{l.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Chip({ label, onPress }: { label: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={[s.chip, { borderColor: c.ink }]}>
+      <Text style={[s.body, { color: c.ink }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export const s = StyleSheet.create({
+  card: { borderRadius: 12, padding: 16, gap: 8 },
+  h2: { fontSize: 22, fontWeight: '800', marginTop: 24, marginBottom: 10 },
+  h3: { fontSize: 16, fontWeight: '700' },
+  body: { fontSize: 16, lineHeight: 24 },
+  small: { fontSize: 14, lineHeight: 20 },
+  label: { fontSize: 15, fontWeight: '700' },
+  value: { fontSize: 20, fontWeight: '800' },
+  tag: { fontSize: 12, fontWeight: '700', borderWidth: 1, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1, overflow: 'hidden' },
+  metric: { paddingVertical: 12, gap: 2 },
+  levelBtn: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  chip: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
+});

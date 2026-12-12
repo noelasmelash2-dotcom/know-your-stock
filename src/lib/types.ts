@@ -1,0 +1,23 @@
+export type Level = 'beginner' | 'intermediate' | 'advanced';
+
+export type SearchHit = { symbol: string; name: string; type: string };
+
+export type StockData = {
+  symbol: string;
+  name: string;
+  exchange: string;
+  industry: string;
+  country: string;
+  currency: string;
+  website: string;
+  ipo: string;
+  price: number | null;
+  change: number | null;
+  changePct: number | null;
+  dayHigh: number | null;
+  dayLow: number | null;
+  quoteTime: number | null;
+  marketCapM: number | null;
+  metrics: Record<string, number>;
+  fetchedAt: number;
+};

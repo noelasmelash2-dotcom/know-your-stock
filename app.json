@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "know-your-stock",
+    "name": "Know Your Stock",
     "slug": "know-your-stock",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
@@ -19,7 +19,15 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "server"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "scheme": "knowyourstock",
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
