@@ -20,6 +20,14 @@ You need [Node.js](https://nodejs.org) (version 20 or newer).
    - Press `w` to open the website in your browser.
    - To try it on your phone, install **Expo Go** from the App Store or Play Store and scan the QR code. Your phone needs to be on the same Wi‑Fi as your computer.
 
+## Put it online (Vercel, free)
+
+1. Go to [vercel.com/signup](https://vercel.com/signup) and sign up with your GitHub account.
+2. Click **Add New → Project** and import `know-your-stock`.
+3. Leave the build settings as they are. `vercel.json` already sets them.
+4. Open **Environment Variables**, add `FINNHUB_API_KEY`, and paste your key as the value.
+5. Click **Deploy**. Vercel gives you a link like `know-your-stock.vercel.app`, and every push to `main` updates the site.
+
 ## How it's built
 
 - `src/app/` holds the screens (Expo Router): search on `index.tsx`, stock detail on `stock/[symbol].tsx`.
@@ -30,7 +38,7 @@ You need [Node.js](https://nodejs.org) (version 20 or newer).
 ## Before launching as a paid app
 
 - **Data license:** Finnhub's free plan is for personal, non-commercial use. A paid app needs a commercial data license.
-- **Hosting the server routes:** native builds need the API routes hosted online (for example with EAS Hosting), with `origin` set in the `expo-router` plugin in `app.json`.
+- **Hosting:** Vercel's free Hobby plan is for non-commercial sites. If the site ever makes money, move to a paid plan. Native builds also need the API routes hosted online (for example with EAS Hosting), with `origin` set in the `expo-router` plugin in `app.json`.
 - **Store accounts:** an Apple Developer Program membership and a Google Play developer account.
 - **Subscriptions:** these have to use Apple and Google in-app purchases.
 - **Disclaimers:** keep the app educational. It is not financial advice.
