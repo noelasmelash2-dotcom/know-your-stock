@@ -23,3 +23,8 @@ export type StockData = {
 };
 
 export type NewsItem = { headline: string; source: string; url: string; time: number; summary: string };
+
+export type Insights = {
+  ratings: { period: string; buy: number; hold: number; sell: number } | null;
+  earnings: { label: string; actual: number; estimate: number; surprisePct: number | null }[];
+};

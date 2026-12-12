@@ -1,5 +1,5 @@
 // Client side: talks only to our own API routes, never to the data provider.
-import type { NewsItem, SearchHit, StockData } from './types';
+import type { Insights, NewsItem, SearchHit, StockData } from './types';
 
 export class ApiError extends Error {
   constructor(public code: string) { super(code); }
@@ -33,3 +33,5 @@ export const getNews = (symbol: string) =>
 export type About = { text: string; url: string; title: string };
 export const getAbout = (name: string) =>
   get<{ about: About | null }>(`/api/about?name=${encodeURIComponent(name)}`).then((r) => r.about);
+
+export const getInsights = (symbol: string) => get<Insights>(`/api/insights/${encodeURIComponent(symbol)}`);

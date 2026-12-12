@@ -2,13 +2,13 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Body, Bullets, Card, Expandable, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
-import { errorText, getAbout, getNews, getStock, type About } from '@/lib/api';
+import { errorText, getAbout, getInsights, getNews, getStock, type About } from '@/lib/api';
 import { GLOSSARY } from '@/lib/glossary';
 import { addRecent } from '@/lib/storage';
 import { advanced, beginner, bullBear, figures, intermediate, money, pct, whatToCheck } from '@/lib/explain';
 import { useLevel } from '@/lib/level';
 import { useColors } from '@/lib/theme';
-import type { NewsItem, StockData } from '@/lib/types';
+import type { Insights, NewsItem, StockData } from '@/lib/types';
 
 export default function StockScreen() {
   const { symbol } = useLocalSearchParams<{ symbol: string }>();
@@ -140,6 +140,7 @@ function Intermediate({ data }: { data: StockData }) {
         <Card title="Points in its favor">{bull.length ? <Bullets items={bull} color={c.up} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
         <Card title="Points to watch">{bear.length ? <Bullets items={bear} color={c.down} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
       </View>
+      <AnalystsAndEarnings symbol={data.symbol} detailed={false} />
     </>
   );
 }
@@ -154,6 +155,7 @@ function Advanced({ data }: { data: StockData }) {
           <Card>{g.rows.map((r, i) => <MetricRow key={r.label} row={r} last={i === g.rows.length - 1} />)}</Card>
         </View>
       ))}
+      <AnalystsAndEarnings symbol={data.symbol} detailed />
       <Heading>What to check next</Heading>
       <Card><Bullets items={whatToCheck(data)} /></Card>
     </>
@@ -217,5 +219,64 @@ function AboutCompany({ name }: { name: string }) {
         </View>
       </Card>
     </View>
+  );
+}
+
+function AnalystsAndEarnings({ symbol, detailed }: { symbol: string; detailed: boolean }) {
+  const c = useColors();
+  const [d, setD] = useState<Insights | null>(null);
+  useEffect(() => {
+    let live = true;
+    getInsights(symbol).then((x) => live && setD(x)).catch(() => {});
+    return () => { live = false; };
+  }, [symbol]);
+  if (!d) return null;
+  const r = d.ratings;
+  const total = r ? r.buy + r.hold + r.sell : 0;
+  const beats = d.earnings.filter((e) => e.actual >= e.estimate).length;
+  return (
+    <>
+      {r && total > 0 && (
+        <>
+          <Heading>What analysts say</Heading>
+          <Card>
+            <View style={{ flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', backgroundColor: c.line }}>
+              <View style={{ flex: r.buy, backgroundColor: c.up }} />
+              <View style={{ flex: r.hold, backgroundColor: c.mute }} />
+              <View style={{ flex: r.sell, backgroundColor: c.down }} />
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={[s.small, { color: c.up, fontWeight: '700' }]}>{r.buy} buy</Text>
+              <Text style={[s.small, { color: c.mute, fontWeight: '700' }]}>{r.hold} hold</Text>
+              <Text style={[s.small, { color: c.down, fontWeight: '700' }]}>{r.sell} sell</Text>
+            </View>
+            <Text style={[s.small, { color: c.mute }]}>
+              Ratings from {total} Wall Street analysts ({r.period.slice(0, 7)}). Analysts are often wrong, so treat this as one opinion, not a verdict.
+            </Text>
+          </Card>
+        </>
+      )}
+      {d.earnings.length > 0 && (
+        <>
+          <Heading>Recent earnings vs expectations</Heading>
+          <Card>
+            <Body>{`Beat expectations in ${beats} of the last ${d.earnings.length} quarters.`}</Body>
+            {detailed &&
+              d.earnings.map((e, i) => (
+                <MetricRow
+                  key={e.label}
+                  last={i === d.earnings.length - 1}
+                  row={{
+                    label: e.label,
+                    value: `$${e.actual.toFixed(2)}`,
+                    meaning: `Expected $${e.estimate.toFixed(2)} per share${e.surprisePct != null ? `, ${e.surprisePct >= 0 ? '+' : ''}${e.surprisePct.toFixed(1)}% surprise` : ''}`,
+                    read: e.actual >= e.estimate ? 'good' : 'watch',
+                  }}
+                />
+              ))}
+          </Card>
+        </>
+      )}
+    </>
   );
 }
