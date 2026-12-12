@@ -1,5 +1,5 @@
 // Client side: talks only to our own API routes, never to the data provider.
-import type { SearchHit, StockData } from './types';
+import type { NewsItem, SearchHit, StockData } from './types';
 
 export class ApiError extends Error {
   constructor(public code: string) { super(code); }
@@ -26,3 +26,6 @@ export function errorText(e: unknown) {
     default: return 'Something went wrong getting the data. Check your connection and try again.';
   }
 }
+
+export const getNews = (symbol: string) =>
+  get<{ items: NewsItem[] }>(`/api/news/${encodeURIComponent(symbol)}`).then((r) => r.items);

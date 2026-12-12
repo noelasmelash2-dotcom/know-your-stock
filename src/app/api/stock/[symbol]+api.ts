@@ -1,4 +1,4 @@
-import { errorResponse, finnhub } from '@/lib/finnhub';
+import { cachedJson, errorResponse, finnhub } from '@/lib/finnhub';
 import type { StockData } from '@/lib/types';
 
 type Quote = { c: number; d: number | null; dp: number | null; h: number; l: number; pc: number; t: number };
@@ -13,9 +13,9 @@ export async function GET(_request: Request, { symbol }: { symbol: string }) {
   if (!/^[A-Z0-9.\-:]{1,20}$/.test(sym)) return Response.json({ error: 'bad_symbol' }, { status: 400 });
   try {
     const [quote, profile, metrics] = await Promise.all([
-      finnhub<Quote>('/quote', { symbol: sym }),
-      finnhub<Profile>('/stock/profile2', { symbol: sym }),
-      finnhub<Metrics>('/stock/metric', { symbol: sym, metric: 'all' }),
+      finnhub<Quote>('/quote', { symbol: sym }, 15),
+      finnhub<Profile>('/stock/profile2', { symbol: sym }, 86400),
+      finnhub<Metrics>('/stock/metric', { symbol: sym, metric: 'all' }, 21600),
     ]);
     if (!profile.name && !quote.c) return Response.json({ error: 'not_found' }, { status: 404 });
     const m: Record<string, number> = {};
@@ -40,7 +40,7 @@ export async function GET(_request: Request, { symbol }: { symbol: string }) {
       metrics: m,
       fetchedAt: Date.now(),
     };
-    return Response.json(data);
+    return cachedJson(data, 15);
   } catch (e) {
     return errorResponse(e);
   }

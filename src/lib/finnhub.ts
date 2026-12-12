@@ -4,14 +4,35 @@ const BASE = 'https://finnhub.io/api/v1';
 
 export class MissingKeyError extends Error {}
 
-export async function finnhub<T>(path: string, params: Record<string, string>): Promise<T> {
+// Small in-memory cache. It lives as long as the server instance does, which
+// is enough to absorb repeat lookups and stay under the free plan's rate limit.
+const cache = new Map<string, { until: number; value: unknown }>();
+const MAX_ENTRIES = 500;
+
+export async function finnhub<T>(path: string, params: Record<string, string>, ttlSeconds = 0): Promise<T> {
+  const key = `${path}?${new URLSearchParams(params)}`;
+  const hit = cache.get(key);
+  if (hit && hit.until > Date.now()) return hit.value as T;
+
   const token = process.env.FINNHUB_API_KEY;
   if (!token) throw new MissingKeyError('FINNHUB_API_KEY is not set');
-  const qs = new URLSearchParams({ ...params, token });
-  const res = await fetch(`${BASE}${path}?${qs}`);
+  const res = await fetch(`${BASE}${path}?${new URLSearchParams({ ...params, token })}`);
   if (res.status === 429) throw new Error('rate_limited');
   if (!res.ok) throw new Error(`finnhub ${res.status}`);
-  return res.json() as Promise<T>;
+  const value = (await res.json()) as T;
+
+  if (ttlSeconds > 0) {
+    if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
+    cache.set(key, { until: Date.now() + ttlSeconds * 1000, value });
+  }
+  return value;
+}
+
+/** JSON response that shared caches (like Vercel's CDN) may keep for `seconds`. */
+export function cachedJson(body: unknown, seconds: number) {
+  return Response.json(body, {
+    headers: { 'Cache-Control': `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=${seconds * 2}` },
+  });
 }
 
 export function errorResponse(e: unknown) {

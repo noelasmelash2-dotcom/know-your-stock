@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Read, Row } from '@/lib/explain';
 import { useLevel } from '@/lib/level';
@@ -145,3 +145,22 @@ export const s = StyleSheet.create({
   levelBtn: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   chip: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
 });
+
+export function Expandable({ title, children }: { title: string; children: ReactNode }) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ borderBottomWidth: 1, borderColor: c.line }}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
+      >
+        <Text style={[s.label, { color: c.ink, flex: 1 }]}>{title}</Text>
+        <Text style={[s.label, { color: c.mute }]}>{open ? '−' : '+'}</Text>
+      </Pressable>
+      {open ? <View style={{ paddingBottom: 12 }}>{children}</View> : null}
+    </View>
+  );
+}

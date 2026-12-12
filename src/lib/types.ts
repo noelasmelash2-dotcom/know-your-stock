@@ -21,3 +21,5 @@ export type StockData = {
   metrics: Record<string, number>;
   fetchedAt: number;
 };
+
+export type NewsItem = { headline: string; source: string; url: string; time: number; summary: string };

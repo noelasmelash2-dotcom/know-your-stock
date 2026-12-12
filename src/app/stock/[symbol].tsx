@@ -1,12 +1,13 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { Body, Bullets, Card, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
-import { errorText, getStock } from '@/lib/api';
+import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Body, Bullets, Card, Expandable, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
+import { errorText, getNews, getStock } from '@/lib/api';
+import { GLOSSARY } from '@/lib/glossary';
 import { advanced, beginner, bullBear, figures, intermediate, money, pct, whatToCheck } from '@/lib/explain';
 import { useLevel } from '@/lib/level';
 import { useColors } from '@/lib/theme';
-import type { StockData } from '@/lib/types';
+import type { NewsItem, StockData } from '@/lib/types';
 
 export default function StockScreen() {
   const { symbol } = useLocalSearchParams<{ symbol: string }>();
@@ -22,6 +23,9 @@ export default function StockScreen() {
   }, [symbol]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (Platform.OS === 'web' && data) document.title = `${data.symbol} · ${data.name} | Know Your Stock`;
+  }, [data]);
   const refresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
   if (!data) {
@@ -74,6 +78,8 @@ export default function StockScreen() {
       {level === 'intermediate' && <Intermediate data={data} />}
       {level === 'advanced' && <Advanced data={data} />}
 
+      <News symbol={data.symbol} />
+
       {f.lo52 != null && f.hi52 != null && data.price != null && (
         <>
           <Heading>Where the price sits this year</Heading>
@@ -106,6 +112,12 @@ function Beginner({ data }: { data: StockData }) {
       <Card><Bullets items={b.tips} /></Card>
       <Heading>Ask yourself</Heading>
       <Card><Bullets items={b.questions} /></Card>
+      <Heading>Words to know</Heading>
+      <Card>
+        {GLOSSARY.map((g) => (
+          <Expandable key={g.term} title={g.term}><Body>{g.meaning}</Body></Expandable>
+        ))}
+      </Card>
     </>
   );
 }
@@ -139,6 +151,38 @@ function Advanced({ data }: { data: StockData }) {
       ))}
       <Heading>What to check next</Heading>
       <Card><Bullets items={whatToCheck(data)} /></Card>
+    </>
+  );
+}
+
+function News({ symbol }: { symbol: string }) {
+  const c = useColors();
+  const [items, setItems] = useState<NewsItem[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    getNews(symbol).then((n) => live && setItems(n)).catch(() => live && setItems([]));
+    return () => { live = false; };
+  }, [symbol]);
+  if (!items || items.length === 0) return null;
+  return (
+    <>
+      <Heading>In the news</Heading>
+      <Card>
+        {items.map((n, i) => (
+          <Pressable
+            key={n.url}
+            onPress={() => Linking.openURL(n.url)}
+            accessibilityRole="link"
+            style={({ pressed }) => ({ paddingVertical: 10, gap: 2, opacity: pressed ? 0.6 : 1, borderTopWidth: i ? 1 : 0, borderColor: c.line })}
+          >
+            <Text style={[s.label, { color: c.ink }]}>{n.headline}</Text>
+            <Text style={[s.small, { color: c.mute }]}>
+              {[n.source, n.time ? new Date(n.time).toLocaleDateString() : ''].filter(Boolean).join(' · ')}
+            </Text>
+          </Pressable>
+        ))}
+      </Card>
+      <Text style={[s.small, { color: c.mute, marginTop: 6 }]}>Headlines from the past two weeks. News can move a price fast, in either direction.</Text>
     </>
   );
 }
