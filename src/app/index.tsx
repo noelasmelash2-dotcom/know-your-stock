@@ -1,13 +1,23 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Body, Chip, s } from '@/components/ui';
 import { errorText, searchStocks } from '@/lib/api';
 import { useColors } from '@/lib/theme';
+import { clearRecent, getRecent, type Recent } from '@/lib/storage';
 import type { SearchHit } from '@/lib/types';
 
-const POPULAR = ['AAPL', 'NVDA', 'KO', 'TSLA', 'MSFT', 'AMZN'];
+const POPULAR: Recent[] = [
+  { symbol: 'AAPL', name: 'Apple' },
+  { symbol: 'NVDA', name: 'Nvidia' },
+  { symbol: 'MSFT', name: 'Microsoft' },
+  { symbol: 'AMZN', name: 'Amazon' },
+  { symbol: 'TSLA', name: 'Tesla' },
+  { symbol: 'KO', name: 'Coca-Cola' },
+  { symbol: 'COST', name: 'Costco' },
+  { symbol: 'DIS', name: 'Disney' },
+];
 
 export default function Search() {
   const c = useColors();
@@ -15,6 +25,8 @@ export default function Search() {
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [recent, setRecent] = useState<Recent[]>([]);
+  useFocusEffect(useCallback(() => { setRecent(getRecent()); }, []));
 
   // Debounced search as the person types.
   useEffect(() => {
@@ -62,9 +74,25 @@ export default function Search() {
               accessibilityLabel="Company name or ticker"
               style={{ fontSize: 17, minHeight: 50, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 14, color: c.ink, backgroundColor: c.card }}
             />
+            {!q && recent.length > 0 && (
+              <View style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={[s.label, { color: c.mute }]}>Recently viewed</Text>
+                  <Pressable onPress={() => { clearRecent(); setRecent([]); }} accessibilityRole="button" hitSlop={12}>
+                    <Text style={[s.small, { color: c.mute, textDecorationLine: 'underline' }]}>Clear</Text>
+                  </Pressable>
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {recent.map((p) => <Chip key={p.symbol} label={`${p.symbol} · ${p.name}`} onPress={() => open(p.symbol)} />)}
+                </View>
+              </View>
+            )}
             {!q && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {POPULAR.map((p) => <Chip key={p} label={p} onPress={() => open(p)} />)}
+              <View style={{ gap: 8 }}>
+                <Text style={[s.label, { color: c.mute }]}>Popular to look up</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {POPULAR.map((p) => <Chip key={p.symbol} label={`${p.symbol} · ${p.name}`} onPress={() => open(p.symbol)} />)}
+                </View>
               </View>
             )}
             {loading && <ActivityIndicator color={c.accent} />}

@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, Scroll
 import { Body, Bullets, Card, Expandable, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
 import { errorText, getNews, getStock } from '@/lib/api';
 import { GLOSSARY } from '@/lib/glossary';
+import { addRecent } from '@/lib/storage';
 import { advanced, beginner, bullBear, figures, intermediate, money, pct, whatToCheck } from '@/lib/explain';
 import { useLevel } from '@/lib/level';
 import { useColors } from '@/lib/theme';
@@ -24,7 +25,9 @@ export default function StockScreen() {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    if (Platform.OS === 'web' && data) document.title = `${data.symbol} · ${data.name} | Know Your Stock`;
+    if (!data) return;
+    addRecent({ symbol: data.symbol, name: data.name });
+    if (Platform.OS === 'web') document.title = `${data.symbol} · ${data.name} | Know Your Stock`;
   }, [data]);
   const refresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
