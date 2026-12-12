@@ -29,3 +29,7 @@ export function errorText(e: unknown) {
 
 export const getNews = (symbol: string) =>
   get<{ items: NewsItem[] }>(`/api/news/${encodeURIComponent(symbol)}`).then((r) => r.items);
+
+export type About = { text: string; url: string; title: string };
+export const getAbout = (name: string) =>
+  get<{ about: About | null }>(`/api/about?name=${encodeURIComponent(name)}`).then((r) => r.about);

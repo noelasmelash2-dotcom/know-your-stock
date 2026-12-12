@@ -33,6 +33,7 @@ You need [Node.js](https://nodejs.org) (version 20 or newer).
 - `src/app/` holds the screens (Expo Router): search on `index.tsx`, stock detail on `stock/[symbol].tsx`.
 - `src/app/api/` holds server routes. They are the only code that talks to the data provider, so the API key stays on the server and never ships inside the app.
 - `src/lib/finnhub.ts` is the data provider. Switching providers later (for a commercial data license) only means changing this file and the two API routes.
+- `src/app/api/about+api.ts` fetches a short company description from Wikipedia (free, CC BY-SA; the page links back as required).
 - `src/lib/explain.ts` turns the numbers into plain-English explanations for each level.
 
 ## Before launching as a paid app

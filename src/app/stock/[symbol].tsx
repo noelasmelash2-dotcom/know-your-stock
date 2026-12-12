@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Body, Bullets, Card, Expandable, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
-import { errorText, getNews, getStock } from '@/lib/api';
+import { errorText, getAbout, getNews, getStock, type About } from '@/lib/api';
 import { GLOSSARY } from '@/lib/glossary';
 import { addRecent } from '@/lib/storage';
 import { advanced, beginner, bullBear, figures, intermediate, money, pct, whatToCheck } from '@/lib/explain';
@@ -74,6 +74,8 @@ export default function StockScreen() {
           ? 'Live price not available for this listing on the current data plan.'
           : `Price as of ${new Date(data.quoteTime ?? data.fetchedAt).toLocaleString()}. Pull down to refresh.`}
       </Text>
+
+      <AboutCompany name={data.name} />
 
       <View style={{ marginTop: 18 }}><LevelPicker /></View>
 
@@ -187,5 +189,33 @@ function News({ symbol }: { symbol: string }) {
       </Card>
       <Text style={[s.small, { color: c.mute, marginTop: 6 }]}>Headlines from the past two weeks. News can move a price fast, in either direction.</Text>
     </>
+  );
+}
+
+function AboutCompany({ name }: { name: string }) {
+  const c = useColors();
+  const [about, setAbout] = useState<About | null>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setAbout(null);
+    getAbout(name).then((a) => live && setAbout(a)).catch(() => {});
+    return () => { live = false; };
+  }, [name]);
+  if (!about) return null;
+  return (
+    <View style={{ marginTop: 18 }}>
+      <Card title="About the company">
+        <Text style={[s.body, { color: c.ink }]} numberOfLines={more ? undefined : 4}>{about.text}</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <Pressable onPress={() => setMore((m) => !m)} accessibilityRole="button" hitSlop={10}>
+            <Text style={[s.small, { color: c.ink, fontWeight: '700' }]}>{more ? 'Show less' : 'Read more'}</Text>
+          </Pressable>
+          <Pressable onPress={() => Linking.openURL(about.url)} accessibilityRole="link" hitSlop={10}>
+            <Text style={[s.small, { color: c.mute, textDecorationLine: 'underline' }]}>Source: Wikipedia</Text>
+          </Pressable>
+        </View>
+      </Card>
+    </View>
   );
 }
