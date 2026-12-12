@@ -46,7 +46,7 @@ export default function Search() {
         contentContainerStyle={{ padding: 16, maxWidth: 760, width: '100%', alignSelf: 'center' }}
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 12 }}>
-            <Text style={{ fontSize: 40, lineHeight: 44, fontWeight: '800', color: c.ink, marginTop: 12 }}>
+            <Text style={{ fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -0.5, color: c.ink, marginTop: 12 }}>
               Know what you're buying
             </Text>
             <Body muted>Search any listed company by name or ticker, then pick your level.</Body>
@@ -60,14 +60,14 @@ export default function Search() {
               returnKeyType="search"
               onSubmitEditing={() => hits[0] && open(hits[0].symbol)}
               accessibilityLabel="Company name or ticker"
-              style={{ fontSize: 17, minHeight: 50, borderWidth: 2, borderColor: c.ink, borderRadius: 10, paddingHorizontal: 14, color: c.ink, backgroundColor: c.card }}
+              style={{ fontSize: 17, minHeight: 50, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 14, color: c.ink, backgroundColor: c.card }}
             />
             {!q && (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {POPULAR.map((p) => <Chip key={p} label={p} onPress={() => open(p)} />)}
               </View>
             )}
-            {loading && <ActivityIndicator color={c.teal} />}
+            {loading && <ActivityIndicator color={c.accent} />}
             {error ? <Body muted>{error}</Body> : null}
           </View>
         }
@@ -77,7 +77,7 @@ export default function Search() {
             accessibilityRole="button"
             style={({ pressed }) => ({ paddingVertical: 14, borderBottomWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1, flexDirection: 'row', gap: 12, alignItems: 'center' })}
           >
-            <Text style={{ fontSize: 17, fontWeight: '800', color: c.claret, minWidth: 72 }}>{item.symbol}</Text>
+            <Text style={{ fontSize: 17, fontWeight: '800', color: c.ink, minWidth: 72 }}>{item.symbol}</Text>
             <Text style={[s.body, { color: c.ink, flex: 1 }]} numberOfLines={1}>{item.name}</Text>
           </Pressable>
         )}

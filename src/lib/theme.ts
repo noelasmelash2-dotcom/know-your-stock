@@ -1,7 +1,14 @@
 import { useColorScheme } from 'react-native';
 
-const light = { bg: '#ffe3dc', card: '#fff4f0', ink: '#1a1817', mute: '#5e5350', teal: '#0d7680', claret: '#990f3d', line: '#e9c3b8', onTeal: '#ffffff' };
-const dark = { bg: '#1c1512', card: '#2a201c', ink: '#f6ece8', mute: '#b9aaa4', teal: '#4fb3bc', claret: '#ff6f96', line: '#3d2f2a', onTeal: '#0b1f21' };
+// Light = "Clean", dark = "Midnight" (picked by noel from the look mock-ups).
+const light = {
+  bg: '#ffffff', card: '#f5f6f8', ink: '#0f1115', mute: '#6b7280', line: '#e5e7eb',
+  accent: '#0f1115', onAccent: '#ffffff', up: '#0a8f4e', down: '#d92d20', risk: '#e8590c',
+};
+const dark = {
+  bg: '#0b0f1a', card: '#131a2a', ink: '#e8ecf5', mute: '#8a93a8', line: '#222b3f',
+  accent: '#3de0c5', onAccent: '#05201b', up: '#3de0c5', down: '#ff6b81', risk: '#f5c84c',
+};
 
 export type Colors = typeof light;
 export function useColors(): Colors {

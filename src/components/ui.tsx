@@ -8,7 +8,7 @@ import type { Level } from '@/lib/types';
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   const c = useColors();
   return (
-    <View style={[s.card, { backgroundColor: c.card }]}>
+    <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }]}>
       {title ? <Text style={[s.h3, { color: c.ink }]}>{title}</Text> : null}
       {children}
     </View>
@@ -31,7 +31,7 @@ export function Bullets({ items, color }: { items: string[]; color?: string }) {
     <View style={{ gap: 6 }}>
       {items.map((t) => (
         <View key={t} style={{ flexDirection: 'row', gap: 8 }}>
-          <Text style={[s.body, { color: color ?? c.teal }]}>•</Text>
+          <Text style={[s.body, { color: color ?? c.mute }]}>•</Text>
           <Text style={[s.body, { color: c.ink, flex: 1 }]}>{t}</Text>
         </View>
       ))}
@@ -43,7 +43,7 @@ const READ_LABEL: Record<Read, string> = { good: 'Strong', neutral: 'Okay', watc
 
 export function MetricRow({ row, last }: { row: Row; last?: boolean }) {
   const c = useColors();
-  const tagColor = row.read === 'good' ? c.teal : row.read === 'watch' ? c.claret : c.mute;
+  const tagColor = row.read === 'good' ? c.up : row.read === 'watch' ? c.down : c.mute;
   return (
     <View style={[s.metric, !last && { borderBottomWidth: 1, borderColor: c.line }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -66,12 +66,12 @@ export function RiskMeter({ step, label }: { step: number; label: string }) {
     <View accessible accessibilityLabel={`Risk level: ${label}`}>
       <View style={{ flexDirection: 'row', gap: 4, marginVertical: 8 }}>
         {[1, 2, 3].map((n) => (
-          <View key={n} style={{ flex: 1, height: 14, borderRadius: 4, backgroundColor: n <= step ? c.claret : c.line }} />
+          <View key={n} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: n <= step ? c.risk : c.line }} />
         ))}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text style={[s.small, { color: c.mute }]}>Steadier</Text>
-        <Text style={[s.label, { color: c.claret }]}>{label}</Text>
+        <Text style={[s.label, { color: c.ink }]}>{label}</Text>
         <Text style={[s.small, { color: c.mute }]}>Bumpier</Text>
       </View>
     </View>
@@ -84,7 +84,7 @@ export function RangeBar({ low, high, now, fmt }: { low: number; high: number; n
   return (
     <View accessible accessibilityLabel={`52-week range ${fmt(low)} to ${fmt(high)}, now ${fmt(now)}`}>
       <View style={{ height: 10, borderRadius: 5, backgroundColor: c.line, marginTop: 12 }}>
-        <View style={{ position: 'absolute', left: `${p * 100}%`, top: -5, width: 4, height: 20, marginLeft: -2, borderRadius: 2, backgroundColor: c.teal }} />
+        <View style={{ position: 'absolute', left: `${p * 100}%`, top: -5, width: 4, height: 20, marginLeft: -2, borderRadius: 2, backgroundColor: c.accent }} />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
         <Text style={[s.small, { color: c.mute }]}>Low {fmt(low)}</Text>
@@ -104,7 +104,7 @@ export function LevelPicker() {
   const c = useColors();
   const { level, setLevel } = useLevel();
   return (
-    <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="tablist">
+    <View style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }} accessibilityRole="tablist">
       {LEVELS.map((l) => {
         const on = l.key === level;
         return (
@@ -113,9 +113,9 @@ export function LevelPicker() {
             onPress={() => setLevel(l.key)}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            style={[s.levelBtn, { borderColor: on ? c.teal : c.ink, backgroundColor: on ? c.teal : 'transparent' }]}
+            style={[s.levelBtn, { backgroundColor: on ? c.accent : 'transparent' }]}
           >
-            <Text style={[s.label, { color: on ? c.onTeal : c.ink }]}>{l.label}</Text>
+            <Text style={[s.label, { color: on ? c.onAccent : c.mute }]}>{l.label}</Text>
           </Pressable>
         );
       })}
@@ -126,14 +126,14 @@ export function LevelPicker() {
 export function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={[s.chip, { borderColor: c.ink }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={[s.chip, { borderColor: c.line, backgroundColor: c.card }]}>
       <Text style={[s.body, { color: c.ink }]}>{label}</Text>
     </Pressable>
   );
 }
 
 export const s = StyleSheet.create({
-  card: { borderRadius: 12, padding: 16, gap: 8 },
+  card: { borderRadius: 12, padding: 16, gap: 8, borderWidth: 1 },
   h2: { fontSize: 22, fontWeight: '800', marginTop: 24, marginBottom: 10 },
   h3: { fontSize: 16, fontWeight: '700' },
   body: { fontSize: 16, lineHeight: 24 },
@@ -142,6 +142,6 @@ export const s = StyleSheet.create({
   value: { fontSize: 20, fontWeight: '800' },
   tag: { fontSize: 12, fontWeight: '700', borderWidth: 1, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1, overflow: 'hidden' },
   metric: { paddingVertical: 12, gap: 2 },
-  levelBtn: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  chip: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
+  levelBtn: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  chip: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
 });

@@ -35,7 +35,7 @@ export default function StockScreen() {
               <Text style={[s.label, { color: c.bg }]}>Try again</Text>
             </Pressable>
           </>
-        ) : <ActivityIndicator color={c.teal} size="large" />}
+        ) : <ActivityIndicator color={c.accent} size="large" />}
       </View>
     );
   }
@@ -47,17 +47,17 @@ export default function StockScreen() {
   return (
     <ScrollView
       contentContainerStyle={{ padding: 16, paddingBottom: 48, maxWidth: 760, width: '100%', alignSelf: 'center' }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.teal} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.accent} />}
     >
       <Stack.Screen options={{ title: data.symbol }} />
-      <Text style={{ fontSize: 48, lineHeight: 52, fontWeight: '800', color: c.claret }}>{data.symbol}</Text>
-      <Text style={{ fontSize: 20, fontWeight: '800', color: c.ink }}>{data.name}</Text>
-      <Text style={[s.small, { color: c.mute }]}>{[data.exchange, data.industry].filter(Boolean).join(' · ')}</Text>
+      <Text style={[s.label, { color: c.mute }]}>{[data.symbol, data.exchange].filter(Boolean).join(' · ')}</Text>
+      <Text style={{ fontSize: 26, lineHeight: 30, fontWeight: '800', color: c.ink, letterSpacing: -0.3 }}>{data.name}</Text>
+      {data.industry ? <Text style={[s.small, { color: c.mute }]}>{data.industry}</Text> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
-        <Text style={{ fontSize: 34, fontWeight: '800', color: c.ink }}>{money(data.price, data.currency)}</Text>
+        <Text style={{ fontSize: 40, fontWeight: '800', color: c.ink, letterSpacing: -0.5 }}>{money(data.price, data.currency)}</Text>
         {data.change != null && (
-          <Text style={{ fontSize: 18, fontWeight: '700', color: up ? c.teal : c.claret }}>
+          <Text style={{ fontSize: 18, fontWeight: '700', color: up ? c.up : c.down }}>
             {up ? '▲' : '▼'} {money(Math.abs(data.change), data.currency)} ({pct(Math.abs(data.changePct ?? 0), 2)}) today
           </Text>
         )}
@@ -120,8 +120,8 @@ function Intermediate({ data }: { data: StockData }) {
       <Card>{rows.map((r, i) => <MetricRow key={r.label} row={r} last={i === rows.length - 1} />)}</Card>
       <Heading>The case for and against</Heading>
       <View style={{ gap: 12 }}>
-        <Card title="Points in its favor">{bull.length ? <Bullets items={bull} color={c.teal} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
-        <Card title="Points to watch">{bear.length ? <Bullets items={bear} color={c.claret} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
+        <Card title="Points in its favor">{bull.length ? <Bullets items={bull} color={c.up} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
+        <Card title="Points to watch">{bear.length ? <Bullets items={bear} color={c.down} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
       </View>
     </>
   );
