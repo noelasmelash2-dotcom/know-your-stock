@@ -115,9 +115,11 @@ export default function Search() {
           </Pressable>
         )}
         ListFooterComponent={
-          <Text style={[s.small, { color: c.mute, marginTop: 24 }]}>
-            For education only, not financial advice. Data from Finnhub.
-          </Text>
+          <Pressable onPress={() => router.push('/about')} accessibilityRole="link" style={{ marginTop: 24, minHeight: 44, justifyContent: 'center' }}>
+            <Text style={[s.small, { color: c.mute }]}>
+              For education only, not financial advice. <Text style={{ textDecorationLine: 'underline' }}>About this site and its data</Text>
+            </Text>
+          </Pressable>
         }
       />
     </SafeAreaView>
