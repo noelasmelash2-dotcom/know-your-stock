@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Body, Bullets, Card, Expandable, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
@@ -82,6 +82,14 @@ export default function StockScreen() {
       {level === 'beginner' && <Beginner data={data} />}
       {level === 'intermediate' && <Intermediate data={data} />}
       {level === 'advanced' && <Advanced data={data} />}
+
+      <Pressable
+        onPress={() => router.push({ pathname: '/compare', params: { a: data.symbol } })}
+        accessibilityRole="link"
+        style={{ minHeight: 48, marginTop: 20, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Text style={[s.label, { color: c.ink }]}>{`Compare ${data.symbol} with another stock`}</Text>
+      </Pressable>
 
       <News symbol={data.symbol} />
 

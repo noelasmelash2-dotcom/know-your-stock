@@ -95,6 +95,11 @@ export default function Search() {
                 </View>
               </View>
             )}
+            {!q && (
+              <Pressable onPress={() => router.push('/compare')} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Text style={[s.label, { color: c.ink, textDecorationLine: 'underline' }]}>Compare two stocks side by side</Text>
+              </Pressable>
+            )}
             {loading && <ActivityIndicator color={c.accent} />}
             {error ? <Body muted>{error}</Body> : null}
           </View>
