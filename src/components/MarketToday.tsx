@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { NewsList } from '@/components/news';
 import { Heading, s } from '@/components/ui';
 import { getMarket } from '@/lib/api';
 import { money, pct } from '@/lib/explain';
@@ -67,28 +68,10 @@ export function MarketToday() {
       {m && m.news.length > 0 && (
         <>
           <Heading>What's happening</Heading>
-          <View style={{ borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 16 }}>
-            {m.news.map((n, i) => (
-              <Pressable
-                key={n.url}
-                onPress={() => Linking.openURL(n.url)}
-                accessibilityRole="link"
-                style={({ pressed }) => ({ paddingVertical: 12, gap: 2, opacity: pressed ? 0.6 : 1, borderTopWidth: i ? 1 : 0, borderColor: c.line })}
-              >
-                <Text style={[s.label, { color: c.ink }]}>{n.headline}</Text>
-                <Text style={[s.small, { color: c.mute }]}>{[n.source, n.time ? timeAgo(n.time) : ''].filter(Boolean).join(' · ')}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <NewsList items={m.news} />
         </>
       )}
     </View>
   );
 }
 
-function timeAgo(t: number) {
-  const min = Math.round((Date.now() - t) / 60000);
-  if (min < 60) return `${Math.max(1, min)} min ago`;
-  const h = Math.round(min / 60);
-  return h < 24 ? `${h} hr ago` : new Date(t).toLocaleDateString();
-}

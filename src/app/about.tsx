@@ -1,5 +1,6 @@
+import { BackBar } from '@/components/BackBar';
 import { Stack } from 'expo-router';
-import { Linking, Pressable, ScrollView, Text } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Body, Card, Heading, s } from '@/components/ui';
 import { useColors } from '@/lib/theme';
 
@@ -11,6 +12,8 @@ const SOURCES = [
 export default function About() {
   const c = useColors();
   return (
+    <View style={{ flex: 1 }}>
+    <BackBar title="About" />
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
       <Stack.Screen options={{ title: 'About' }} />
       <Text style={{ fontSize: 32, lineHeight: 36, fontWeight: '800', color: c.ink, letterSpacing: -0.5 }}>About Know Your Stock</Text>
@@ -44,5 +47,6 @@ export default function About() {
         ))}
       </Card>
     </ScrollView>
+    </View>
   );
 }

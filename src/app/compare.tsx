@@ -1,3 +1,4 @@
+import { BackBar } from '@/components/BackBar';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -63,6 +64,8 @@ export default function Compare() {
   );
 
   return (
+    <View style={{ flex: 1 }}>
+    <BackBar title="Compare" />
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48, maxWidth: 760, width: '100%', alignSelf: 'center', gap: 12 }}>
       <Stack.Screen options={{ title: 'Compare' }} />
       <Text style={{ fontSize: 32, lineHeight: 36, fontWeight: '800', color: c.ink, letterSpacing: -0.5 }}>Compare two stocks</Text>
@@ -114,5 +117,6 @@ export default function Compare() {
         </>
       )}
     </ScrollView>
+    </View>
   );
 }

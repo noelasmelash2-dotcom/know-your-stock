@@ -1,6 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { BackBar } from '@/components/BackBar';
+import { NewsList } from '@/components/news';
 import { Body, Bullets, Card, Expandable, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
 import { errorText, getAbout, getInsights, getNews, getStock, type About } from '@/lib/api';
 import { GLOSSARY } from '@/lib/glossary';
@@ -33,6 +35,8 @@ export default function StockScreen() {
 
   if (!data) {
     return (
+      <View style={{ flex: 1 }}>
+      <BackBar title={symbol} />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
         <Stack.Screen options={{ title: symbol }} />
         {error ? (
@@ -44,6 +48,7 @@ export default function StockScreen() {
           </>
         ) : <ActivityIndicator color={c.accent} size="large" />}
       </View>
+      </View>
     );
   }
 
@@ -52,6 +57,8 @@ export default function StockScreen() {
   const up = (data.change ?? 0) >= 0;
 
   return (
+    <View style={{ flex: 1 }}>
+    <BackBar title={data.symbol} />
     <ScrollView
       contentContainerStyle={{ padding: 16, paddingBottom: 48, maxWidth: 760, width: '100%', alignSelf: 'center' }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.accent} />}
@@ -107,6 +114,7 @@ export default function StockScreen() {
         For education only, not financial advice. Data from Finnhub; figures can lag company filings. Explanations are generated from these numbers by simple rules.
       </Text>
     </ScrollView>
+    </View>
   );
 }
 
@@ -182,22 +190,8 @@ function News({ symbol }: { symbol: string }) {
   return (
     <>
       <Heading>In the news</Heading>
-      <Card>
-        {items.map((n, i) => (
-          <Pressable
-            key={n.url}
-            onPress={() => Linking.openURL(n.url)}
-            accessibilityRole="link"
-            style={({ pressed }) => ({ paddingVertical: 10, gap: 2, opacity: pressed ? 0.6 : 1, borderTopWidth: i ? 1 : 0, borderColor: c.line })}
-          >
-            <Text style={[s.label, { color: c.ink }]}>{n.headline}</Text>
-            <Text style={[s.small, { color: c.mute }]}>
-              {[n.source, n.time ? new Date(n.time).toLocaleDateString() : ''].filter(Boolean).join(' · ')}
-            </Text>
-          </Pressable>
-        ))}
-      </Card>
-      <Text style={[s.small, { color: c.mute, marginTop: 6 }]}>Headlines from the past two weeks. News can move a price fast, in either direction.</Text>
+      <NewsList items={items} />
+      <Text style={[s.small, { color: c.mute, marginTop: 8 }]}>Headlines from the past two weeks. News can move a price fast, in either direction.</Text>
     </>
   );
 }

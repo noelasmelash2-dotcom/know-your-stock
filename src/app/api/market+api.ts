@@ -19,8 +19,8 @@ export async function GET() {
       }),
       news: (Array.isArray(news) ? news : [])
         .filter((n) => n.headline && n.url?.startsWith('https://'))
-        .slice(0, 5)
-        .map<NewsItem>((n) => ({ headline: n.headline!, source: n.source ?? '', url: n.url!, time: (n.datetime ?? 0) * 1000, summary: '' })),
+        .slice(0, 8)
+        .map<NewsItem>((n) => ({ headline: n.headline!, source: n.source ?? '', url: n.url!, time: (n.datetime ?? 0) * 1000, summary: (n.summary ?? '').slice(0, 300) })),
     };
     return cachedJson(body, 30);
   } catch (e) {

@@ -13,11 +13,12 @@ export default function RootLayout() {
           headerStyle: { backgroundColor: c.bg },
           headerTintColor: c.ink,
           headerShadowVisible: false,
+          headerShown: false,
           contentStyle: { backgroundColor: c.bg },
         }}
       >
         <Stack.Screen name="index" options={{ title: 'Know Your Stock', headerShown: false }} />
-        <Stack.Screen name="stock/[symbol]" options={{ title: '' }} />
+        <Stack.Screen name="stock/[symbol]" options={{ title: '', headerShown: false }} />
       </Stack>
     </LevelProvider>
   );
