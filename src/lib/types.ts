@@ -28,3 +28,6 @@ export type Insights = {
   ratings: { period: string; buy: number; hold: number; sell: number } | null;
   earnings: { label: string; actual: number; estimate: number; surprisePct: number | null }[];
 };
+
+export type MarketFund = { symbol: string; name: string; blurb: string; price: number | null; change: number | null; changePct: number | null; time: number | null };
+export type MarketData = { funds: MarketFund[]; news: NewsItem[] };

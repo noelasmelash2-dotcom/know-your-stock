@@ -2,22 +2,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MarketToday } from '@/components/MarketToday';
 import { Body, Chip, s } from '@/components/ui';
 import { errorText, searchStocks } from '@/lib/api';
 import { useColors } from '@/lib/theme';
 import { clearRecent, getRecent, type Recent } from '@/lib/storage';
 import type { SearchHit } from '@/lib/types';
-
-const POPULAR: Recent[] = [
-  { symbol: 'AAPL', name: 'Apple' },
-  { symbol: 'NVDA', name: 'Nvidia' },
-  { symbol: 'MSFT', name: 'Microsoft' },
-  { symbol: 'AMZN', name: 'Amazon' },
-  { symbol: 'TSLA', name: 'Tesla' },
-  { symbol: 'KO', name: 'Coca-Cola' },
-  { symbol: 'COST', name: 'Costco' },
-  { symbol: 'DIS', name: 'Disney' },
-];
 
 export default function Search() {
   const c = useColors();
@@ -58,14 +48,15 @@ export default function Search() {
         contentContainerStyle={{ padding: 16, maxWidth: 760, width: '100%', alignSelf: 'center' }}
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 12 }}>
-            <Text style={{ fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -0.5, color: c.ink, marginTop: 12 }}>
-              Know what you're buying
+            <Text style={[s.label, { color: c.mute, marginTop: 12 }]}>Know Your Stock</Text>
+            {/* Slogan placeholder until the brand slogan is decided. */}
+            <Text style={{ fontSize: 40, lineHeight: 44, fontWeight: '800', letterSpacing: -0.8, color: c.ink }}>
+              Know what you're buying.
             </Text>
-            <Body muted>Search any listed company by name or ticker, then pick your level.</Body>
             <TextInput
               value={q}
               onChangeText={setQ}
-              placeholder="Try Apple, TSLA, Coca-Cola…"
+              placeholder="Search any company or ticker"
               placeholderTextColor={c.mute}
               autoCapitalize="none"
               autoCorrect={false}
@@ -74,10 +65,11 @@ export default function Search() {
               accessibilityLabel="Company name or ticker"
               style={{ fontSize: 17, minHeight: 50, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 14, color: c.ink, backgroundColor: c.card }}
             />
+            {!q && <MarketToday />}
             {!q && recent.length > 0 && (
               <View style={{ gap: 8 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={[s.label, { color: c.mute }]}>Recently viewed</Text>
+                  <Text style={[s.h2, { color: c.ink, marginBottom: 0 }]}>Recently viewed</Text>
                   <Pressable onPress={() => { clearRecent(); setRecent([]); }} accessibilityRole="button" hitSlop={12}>
                     <Text style={[s.small, { color: c.mute, textDecorationLine: 'underline' }]}>Clear</Text>
                   </Pressable>
@@ -88,15 +80,7 @@ export default function Search() {
               </View>
             )}
             {!q && (
-              <View style={{ gap: 8 }}>
-                <Text style={[s.label, { color: c.mute }]}>Popular to look up</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {POPULAR.map((p) => <Chip key={p.symbol} label={`${p.symbol} · ${p.name}`} onPress={() => open(p.symbol)} />)}
-                </View>
-              </View>
-            )}
-            {!q && (
-              <Pressable onPress={() => router.push('/compare')} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Pressable onPress={() => router.push('/compare')} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center', marginTop: 8 }}>
                 <Text style={[s.label, { color: c.ink, textDecorationLine: 'underline' }]}>Compare two stocks side by side</Text>
               </Pressable>
             )}
