@@ -1,4 +1,5 @@
 import { cachedJson, errorResponse, finnhub } from '@/lib/finnhub';
+import { knownEtf } from '@/lib/catalog';
 import type { StockData } from '@/lib/types';
 
 type Quote = { c: number; d: number | null; dp: number | null; h: number; l: number; pc: number; t: number };
@@ -14,15 +15,26 @@ export async function GET(_request: Request, { symbol }: { symbol: string }) {
   try {
     const [quote, profile, metrics] = await Promise.all([
       finnhub<Quote>('/quote', { symbol: sym }, 15),
-      finnhub<Profile>('/stock/profile2', { symbol: sym }, 86400),
-      finnhub<Metrics>('/stock/metric', { symbol: sym, metric: 'all' }, 21600),
+      finnhub<Profile>('/stock/profile2', { symbol: sym }, 86400).catch(() => ({}) as Profile),
+      finnhub<Metrics>('/stock/metric', { symbol: sym, metric: 'all' }, 21600).catch(() => ({}) as Metrics),
     ]);
+    // Funds have no company profile on the free plan: use search to learn the name and type.
+    let kind: StockData['kind'] = knownEtf(sym) ? 'etf' : 'stock';
+    let searchName = knownEtf(sym)?.name;
+    if (!profile.name) {
+      const found = await finnhub<{ result?: { symbol: string; description: string; type: string }[] }>('/search', { q: sym.toLowerCase() }, 86400)
+        .then((r) => r.result?.find((x) => x.symbol.toUpperCase() === sym))
+        .catch(() => undefined);
+      if (found?.type === 'ETP') kind = 'etf';
+      searchName = searchName ?? found?.description;
+    }
     if (!profile.name && !quote.c) return Response.json({ error: 'not_found' }, { status: 404 });
     const m: Record<string, number> = {};
     for (const [k, v] of Object.entries(metrics.metric ?? {})) if (typeof v === 'number') m[k] = v;
     const data: StockData = {
       symbol: sym,
-      name: profile.name ?? sym,
+      name: profile.name ?? searchName ?? sym,
+      kind,
       exchange: profile.exchange ?? '',
       industry: profile.finnhubIndustry ?? '',
       country: profile.country ?? '',

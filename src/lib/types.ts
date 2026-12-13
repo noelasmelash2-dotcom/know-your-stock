@@ -4,6 +4,7 @@ export type SearchHit = { symbol: string; name: string; type: string };
 
 export type StockData = {
   symbol: string;
+  kind: 'stock' | 'etf';
   name: string;
   exchange: string;
   industry: string;

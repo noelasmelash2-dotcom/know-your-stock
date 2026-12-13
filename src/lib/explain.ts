@@ -213,3 +213,45 @@ export function whatToCheck(d: StockData) {
   if (f.debtEquity != null && f.debtEquity > 2) list.push('Check debt maturities and interest coverage');
   return list;
 }
+
+// ---------- funds (ETFs) ----------
+export function etfBeginner(d: StockData, blurb?: string) {
+  const f = figures(d);
+  const risk = riskScore({ ...d, marketCapM: null }); // fund size says little about risk
+  const summary = [
+    `${d.name} is an ETF: a fund that holds many investments at once. One share gives you a small slice of all of them.`,
+    blurb ? `What's inside: ${blurb.charAt(0).toLowerCase()}${blurb.slice(1)}.` : null,
+    'Because it is spread across many companies, one bad company usually hurts it far less than it would hurt a single stock.',
+    f.divYield && f.divYield > 0
+      ? `It passes on dividends from the companies it holds, about ${pct(f.divYield)} of the price per year right now.`
+      : null,
+  ].filter(Boolean) as string[];
+  return {
+    summary,
+    risk,
+    tips: [
+      'Check the expense ratio: the yearly fee, taken automatically. Big index funds often charge under 0.1%.',
+      'Look at what it holds. Two funds with different names can own mostly the same companies.',
+      'Funds still go down when the market goes down. Spreading out lowers risk, it does not remove it.',
+    ],
+  };
+}
+
+export function etfRows(d: StockData): Row[] {
+  const f = figures(d);
+  return [
+    { label: '1-year price change', value: pct(f.ret52), meaning: 'How much the price moved over the past 52 weeks. Past moves do not predict future ones.', read: f.ret52 == null ? undefined : f.ret52 >= 0 ? 'good' : 'watch' },
+    { label: 'Dividend yield', value: f.divYield ? pct(f.divYield, 2) : 'None', meaning: 'Yearly cash paid out, as a share of the price.', read: 'neutral' },
+    { label: 'Beta', value: num(f.beta, 2), meaning: '1 means it moves with the market. Higher means bigger swings.', read: f.beta == null ? undefined : f.beta > 1.3 ? 'watch' : 'neutral' },
+    { label: '52-week high', value: f.hi52 == null ? '—' : money(f.hi52, d.currency), meaning: 'Highest price in the past year.' },
+    { label: '52-week low', value: f.lo52 == null ? '—' : money(f.lo52, d.currency), meaning: 'Lowest price in the past year.' },
+  ];
+}
+
+export const ETF_CHECKLIST = [
+  'Expense ratio (yearly fee): lower is better for similar funds',
+  'Top 10 holdings and how much of the fund they make up',
+  'Number of holdings: more means more spread out',
+  'Fund size and trading volume: bigger funds are easier to buy and sell',
+  'How closely it has tracked its index over time',
+];

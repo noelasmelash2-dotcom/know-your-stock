@@ -5,9 +5,10 @@ import { BackBar } from '@/components/BackBar';
 import { NewsList } from '@/components/news';
 import { Body, Bullets, Card, Expandable, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
 import { errorText, getAbout, getInsights, getNews, getStock, type About } from '@/lib/api';
+import { knownEtf } from '@/lib/catalog';
 import { GLOSSARY } from '@/lib/glossary';
 import { addRecent } from '@/lib/storage';
-import { advanced, beginner, bullBear, figures, intermediate, money, pct, whatToCheck } from '@/lib/explain';
+import { advanced, beginner, bullBear, ETF_CHECKLIST, etfBeginner, etfRows, figures, intermediate, money, pct, whatToCheck } from '@/lib/explain';
 import { useLevel } from '@/lib/level';
 import { useColors } from '@/lib/theme';
 import type { Insights, NewsItem, StockData } from '@/lib/types';
@@ -86,9 +87,15 @@ export default function StockScreen() {
 
       <View style={{ marginTop: 18 }}><LevelPicker /></View>
 
-      {level === 'beginner' && <Beginner data={data} />}
-      {level === 'intermediate' && <Intermediate data={data} />}
-      {level === 'advanced' && <Advanced data={data} />}
+      {data.kind === 'etf' ? (
+        <Fund data={data} />
+      ) : (
+        <>
+          {level === 'beginner' && <Beginner data={data} />}
+          {level === 'intermediate' && <Intermediate data={data} />}
+          {level === 'advanced' && <Advanced data={data} />}
+        </>
+      )}
 
       <Pressable
         onPress={() => router.push({ pathname: '/compare', params: { a: data.symbol } })}
@@ -276,6 +283,39 @@ function AnalystsAndEarnings({ symbol, detailed }: { symbol: string; detailed: b
                   }}
                 />
               ))}
+          </Card>
+        </>
+      )}
+    </>
+  );
+}
+
+function Fund({ data }: { data: StockData }) {
+  const { level } = useLevel();
+  const b = etfBeginner(data, knownEtf(data.symbol)?.blurb);
+  const rows = etfRows(data);
+  return (
+    <>
+      <Heading>What is this fund?</Heading>
+      <Card><Bullets items={b.summary} /></Card>
+      <Heading>How risky is it?</Heading>
+      <Card>
+        <RiskMeter step={b.risk.step} label={b.risk.level} />
+        <Body>{b.risk.text}</Body>
+      </Card>
+      {level === 'beginner' ? (
+        <>
+          <Heading>Good to know</Heading>
+          <Card><Bullets items={b.tips} /></Card>
+        </>
+      ) : (
+        <>
+          <Heading>Key numbers</Heading>
+          <Card>{rows.map((r, i) => <MetricRow key={r.label} row={r} last={i === rows.length - 1} />)}</Card>
+          <Heading>Check before you buy</Heading>
+          <Card>
+            <Bullets items={ETF_CHECKLIST} />
+            <Body muted>You can find these on the fund company's own page for this ETF.</Body>
           </Card>
         </>
       )}

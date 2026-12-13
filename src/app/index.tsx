@@ -16,6 +16,9 @@ export default function Search() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [recent, setRecent] = useState<Recent[]>([]);
+  const [filter, setFilter] = useState<'all' | 'stocks' | 'etfs'>('all');
+  const isEtf = (h: SearchHit) => h.type === 'ETP';
+  const shown = hits.filter((h) => filter === 'all' || (filter === 'etfs' ? isEtf(h) : !isEtf(h)));
   useFocusEffect(useCallback(() => { setRecent(getRecent()); }, []));
 
   // Debounced search as the person types.
@@ -42,7 +45,7 @@ export default function Search() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <FlatList
-        data={hits}
+        data={shown}
         keyExtractor={(h) => h.symbol}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, maxWidth: 760, width: '100%', alignSelf: 'center' }}
@@ -65,6 +68,43 @@ export default function Search() {
               accessibilityLabel="Company name or ticker"
               style={{ fontSize: 17, minHeight: 50, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 14, color: c.ink, backgroundColor: c.card }}
             />
+            {!!q && hits.length > 0 && (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {([['all', 'All'], ['stocks', 'Stocks'], ['etfs', 'ETFs']] as const).map(([k, label]) => {
+                  const on = filter === k;
+                  return (
+                    <Pressable
+                      key={k}
+                      onPress={() => setFilter(k)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, justifyContent: 'center', borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accent : c.card }}
+                    >
+                      <Text style={[s.label, { color: on ? c.onAccent : c.ink }]}>{label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+            {!!q && hits.length > 0 && shown.length === 0 && <Body muted>No matches of that type. Try All.</Body>}
+            {!q && (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                {([
+                  ['stocks', 'Stocks', 'Single companies, by industry'],
+                  ['etfs', 'ETFs', 'Funds that hold many stocks'],
+                ] as const).map(([k, title, sub]) => (
+                  <Pressable
+                    key={k}
+                    onPress={() => router.push({ pathname: '/browse', params: { type: k } })}
+                    accessibilityRole="link"
+                    style={({ pressed }) => ({ flex: 1, minHeight: 84, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, gap: 2, opacity: pressed ? 0.7 : 1 })}
+                  >
+                    <Text style={{ fontSize: 18, fontWeight: '800', color: c.ink }}>{`Browse ${title} ›`}</Text>
+                    <Text style={[s.small, { color: c.mute }]}>{sub}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
             {!q && <MarketToday />}
             {!q && recent.length > 0 && (
               <View style={{ gap: 8 }}>
@@ -96,6 +136,7 @@ export default function Search() {
           >
             <Text style={{ fontSize: 17, fontWeight: '800', color: c.ink, minWidth: 72 }}>{item.symbol}</Text>
             <Text style={[s.body, { color: c.ink, flex: 1 }]} numberOfLines={1}>{item.name}</Text>
+            <Text style={[s.small, { color: c.mute, borderWidth: 1, borderColor: c.line, borderRadius: 10, paddingHorizontal: 8 }]}>{isEtf(item) ? 'ETF' : 'Stock'}</Text>
           </Pressable>
         )}
         ListFooterComponent={

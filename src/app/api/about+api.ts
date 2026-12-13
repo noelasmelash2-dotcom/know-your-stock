@@ -3,7 +3,7 @@ import { cachedJson } from '@/lib/finnhub';
 
 const UA = 'KnowYourStock/1.0 (educational stock explainer)';
 // Skip articles about a product, person or place that shares the company's name.
-const LOOKS_LIKE_COMPANY = /\b(company|corporation|conglomerate|manufacturer|bank|retailer|firm|business|multinational|holding|operator|provider|chain|developer|producer|maker|insurer|trust)\b/i;
+const LOOKS_LIKE_COMPANY = /\b(company|corporation|conglomerate|manufacturer|bank|retailer|firm|business|multinational|holding|fund|etf|operator|provider|chain|developer|producer|maker|insurer|trust)\b/i;
 const memo = new Map<string, { until: number; body: unknown }>();
 
 function cleanName(name: string) {
