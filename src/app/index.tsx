@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MarketToday } from '@/components/MarketToday';
+import { useAuth } from '@/lib/auth';
 import { Body, Chip, s } from '@/components/ui';
 import { errorText, searchStocks } from '@/lib/api';
 import { useColors } from '@/lib/theme';
@@ -16,6 +17,7 @@ export default function Search() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [recent, setRecent] = useState<Recent[]>([]);
+  const auth = useAuth();
   const [filter, setFilter] = useState<'all' | 'stocks' | 'etfs'>('all');
   const isEtf = (h: SearchHit) => h.type === 'ETP';
   const shown = hits.filter((h) => filter === 'all' || (filter === 'etfs' ? isEtf(h) : !isEtf(h)));
@@ -51,7 +53,18 @@ export default function Search() {
         contentContainerStyle={{ padding: 16, maxWidth: 760, width: '100%', alignSelf: 'center' }}
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 12 }}>
-            <Text style={[s.label, { color: c.mute, marginTop: 12 }]}>Know Your Stock</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
+              <Text style={[s.label, { color: c.mute }]}>Know Your Stock</Text>
+              {auth.enabled && (
+                <Pressable
+                  onPress={() => router.push('/account')}
+                  accessibilityRole="link"
+                  style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', backgroundColor: auth.email ? 'transparent' : c.accent, borderWidth: 1, borderColor: auth.email ? c.line : c.accent, opacity: pressed ? 0.7 : 1 })}
+                >
+                  <Text style={[s.label, { color: auth.email ? c.ink : c.onAccent }]}>{auth.email ? 'Account' : 'Log in / Sign up'}</Text>
+                </Pressable>
+              )}
+            </View>
             {/* Slogan placeholder until the brand slogan is decided. */}
             <Text style={{ fontSize: 40, lineHeight: 44, fontWeight: '800', letterSpacing: -0.8, color: c.ink }}>
               Know what you're buying.
@@ -103,6 +116,14 @@ export default function Search() {
                     <Text style={[s.small, { color: c.mute }]}>{sub}</Text>
                   </Pressable>
                 ))}
+              </View>
+            )}
+            {!q && auth.email && auth.watchlist.length > 0 && (
+              <View style={{ gap: 8 }}>
+                <Text style={[s.h2, { color: c.ink, marginBottom: 0 }]}>Your watchlist</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {auth.watchlist.map((w) => <Chip key={w.symbol} label={`★ ${w.symbol} · ${w.name}`} onPress={() => open(w.symbol)} />)}
+                </View>
               </View>
             )}
             {!q && <MarketToday />}

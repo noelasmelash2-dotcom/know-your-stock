@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { BackBar } from '@/components/BackBar';
+import { SaveButton } from '@/components/SaveButton';
 import { NewsList } from '@/components/news';
 import { Body, Bullets, Card, Expandable, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
 import { errorText, getAbout, getInsights, getNews, getStock, type About } from '@/lib/api';
@@ -59,7 +60,7 @@ export default function StockScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-    <BackBar title={data.symbol} />
+    <BackBar right={<SaveButton symbol={data.symbol} name={data.name} />} />
     <ScrollView
       contentContainerStyle={{ padding: 16, paddingBottom: 48, maxWidth: 760, width: '100%', alignSelf: 'center' }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.accent} />}

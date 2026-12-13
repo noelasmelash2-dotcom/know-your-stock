@@ -1,11 +1,13 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { AuthProvider } from '@/lib/auth';
 import { LevelProvider } from '@/lib/level';
 import { useColors } from '@/lib/theme';
 
 export default function RootLayout() {
   const c = useColors();
   return (
+    <AuthProvider>
     <LevelProvider>
       <StatusBar style="auto" />
       <Stack
@@ -21,5 +23,6 @@ export default function RootLayout() {
         <Stack.Screen name="stock/[symbol]" options={{ title: '', headerShown: false }} />
       </Stack>
     </LevelProvider>
+    </AuthProvider>
   );
 }

@@ -28,6 +28,16 @@ You need [Node.js](https://nodejs.org) (version 20 or newer).
 4. Open **Environment Variables**, add `FINNHUB_API_KEY`, and paste your key as the value.
 5. Click **Deploy**. Vercel gives you a link like `know-your-stock.vercel.app`, and every push to `main` updates the site.
 
+## Turn on accounts (Supabase, free)
+
+Sign up, log in and saved watchlists use [Supabase](https://supabase.com). Until it's set up, the site works without accounts and hides the login button.
+
+1. Create a free account at [supabase.com](https://supabase.com) and click **New project**.
+2. Open **SQL Editor → New query**, paste everything in `supabase/schema.sql`, and click **Run**.
+3. Open **Project Settings → API** and copy the **Project URL** and the **anon public** key.
+4. In Vercel, open **Settings → Environment Variables** and add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, then redeploy.
+5. In Supabase, under **Authentication → URL Configuration**, set **Site URL** to your Vercel link so confirmation emails point to your site.
+
 ## How it's built
 
 - `src/app/` holds the screens (Expo Router): search on `index.tsx`, stock detail on `stock/[symbol].tsx`.
