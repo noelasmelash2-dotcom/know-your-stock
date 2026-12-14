@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { NewsList } from '@/components/news';
+import { SectorHeatMap } from '@/components/research';
 import { Heading, s } from '@/components/ui';
 import { getMarket } from '@/lib/api';
 import { money, pct } from '@/lib/explain';
@@ -64,6 +65,8 @@ export function MarketToday() {
       <Text style={[s.small, { color: c.mute, marginTop: 6 }]}>
         Each index is shown through a popular fund that tracks it.{latest ? ` Updated ${new Date(latest).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.` : ''}
       </Text>
+
+      {m?.sectors?.length ? <SectorHeatMap sectors={m.sectors} /> : null}
 
       {m && m.news.length > 0 && (
         <>

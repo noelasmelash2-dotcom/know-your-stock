@@ -46,6 +46,25 @@ Sign up, log in and saved watchlists use [Supabase](https://supabase.com). Until
 - `src/app/api/about+api.ts` fetches a short company description from Wikipedia (free, CC BY-SA; the page links back as required).
 - `src/lib/explain.ts` turns the numbers into plain-English explanations for each level.
 
+## Where the ideas came from
+
+Features modeled on what popular stock research sites do well, rebuilt from scratch on free Finnhub data with simple rules anyone can read in `src/lib/scores.ts`:
+
+| Feature | Idea from | Where in the app |
+| --- | --- | --- |
+| Scorecard shape (Value, Growth, Profits, Health, Dividend, Momentum) | Simply Wall St "Snowflake" | Stock page, all levels |
+| A+ to F letter grade for each factor | Seeking Alpha factor grades | Stock page scorecard |
+| "Is the price fair?" estimate with 1 to 5 stars and cheap/fair/pricey bar | Morningstar fair value and star rating | Stock page, all levels |
+| Next earnings date with analysts' estimate | Yahoo Finance, Seeking Alpha | Stock page |
+| Price moves over 1 week to 1 year, vs the S&P 500 | Yahoo Finance and TradingView performance views | Stock page |
+| Similar companies, with a Compare button | Yahoo Finance "People also watch", Morningstar competitors | Stock page |
+| Profit per share over the years (bar chart) | Yahoo Finance / Stock Analysis financials | Intermediate and Advanced |
+| Sector heat map | TradingView and Finviz heat maps | Homepage |
+
+These are our own rough estimates, not the ratings of those companies.
+
+Local testing without a real key: set `FINNHUB_BASE_URL` to a mock server.
+
 ## Before launching as a paid app
 
 - **Data license:** Finnhub's free plan is for personal, non-commercial use. A paid app needs a commercial data license.

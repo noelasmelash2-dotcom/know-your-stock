@@ -7,7 +7,17 @@ type Profile = {
   name?: string; ticker?: string; exchange?: string; finnhubIndustry?: string; country?: string;
   currency?: string; marketCapitalization?: number; weburl?: string; logo?: string; ipo?: string;
 };
-type Metrics = { metric?: Record<string, number | string | null> };
+type Series = { period: string; v: number | null }[];
+type Metrics = { metric?: Record<string, number | string | null>; series?: { annual?: Record<string, Series> } };
+
+// Keep one value per year, newest first, and drop gaps.
+function yearly(s: Series | undefined, max = 6) {
+  return (Array.isArray(s) ? s : [])
+    .filter((p) => typeof p.v === 'number' && Number.isFinite(p.v))
+    .sort((a, b) => b.period.localeCompare(a.period))
+    .slice(0, max)
+    .map((p) => ({ year: p.period.slice(0, 4), v: p.v as number }));
+}
 
 export async function GET(_request: Request, { symbol }: { symbol: string }) {
   const sym = decodeURIComponent(symbol).toUpperCase();
@@ -50,6 +60,7 @@ export async function GET(_request: Request, { symbol }: { symbol: string }) {
       quoteTime: quote.t ? quote.t * 1000 : null,
       marketCapM: profile.marketCapitalization ?? m.marketCapitalization ?? null,
       metrics: m,
+      history: { pe: yearly(metrics.series?.annual?.pe), eps: yearly(metrics.series?.annual?.eps) },
       fetchedAt: Date.now(),
     };
     return cachedJson(data, 15);

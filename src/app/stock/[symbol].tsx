@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, Scroll
 import { BackBar } from '@/components/BackBar';
 import { SaveButton } from '@/components/SaveButton';
 import { NewsList } from '@/components/news';
+import { FairValue, Peers, Performance, ProfitHistory, Scorecard } from '@/components/research';
 import { Body, Bullets, Card, Expandable, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
 import { errorText, getAbout, getInsights, getNews, getStock, type About } from '@/lib/api';
 import { knownEtf } from '@/lib/catalog';
@@ -98,6 +99,8 @@ export default function StockScreen() {
         </>
       )}
 
+      <Performance data={data} level={level} />
+
       <Pressable
         onPress={() => router.push({ pathname: '/compare', params: { a: data.symbol } })}
         accessibilityRole="link"
@@ -107,6 +110,8 @@ export default function StockScreen() {
       </Pressable>
 
       <News symbol={data.symbol} />
+
+      {data.kind === 'stock' && <Peers symbol={data.symbol} />}
 
       {f.lo52 != null && f.hi52 != null && data.price != null && (
         <>
@@ -137,6 +142,9 @@ function Beginner({ data }: { data: StockData }) {
         <RiskMeter step={b.risk.step} label={b.risk.level} />
         <Body>{b.risk.text}</Body>
       </Card>
+      <Scorecard data={data} />
+      <FairValue data={data} level="beginner" />
+      <NextEarnings symbol={data.symbol} />
       <Heading>Good to know</Heading>
       <Card><Bullets items={b.tips} /></Card>
       <Heading>Ask yourself</Heading>
@@ -157,6 +165,8 @@ function Intermediate({ data }: { data: StockData }) {
   const { bull, bear } = bullBear(data);
   return (
     <>
+      <Scorecard data={data} />
+      <FairValue data={data} level="intermediate" />
       <Heading>Key numbers, explained</Heading>
       <Card>{rows.map((r, i) => <MetricRow key={r.label} row={r} last={i === rows.length - 1} />)}</Card>
       <Heading>The case for and against</Heading>
@@ -165,6 +175,7 @@ function Intermediate({ data }: { data: StockData }) {
         <Card title="Points to watch">{bear.length ? <Bullets items={bear} color={c.down} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
       </View>
       <AnalystsAndEarnings symbol={data.symbol} detailed={false} />
+      <ProfitHistory data={data} />
     </>
   );
 }
@@ -173,6 +184,8 @@ function Advanced({ data }: { data: StockData }) {
   const groups = advanced(data);
   return (
     <>
+      <Scorecard data={data} />
+      <FairValue data={data} level="advanced" />
       {groups.map((g) => (
         <View key={g.title}>
           <Heading>{g.title}</Heading>
@@ -180,6 +193,7 @@ function Advanced({ data }: { data: StockData }) {
         </View>
       ))}
       <AnalystsAndEarnings symbol={data.symbol} detailed />
+      <ProfitHistory data={data} />
       <Heading>What to check next</Heading>
       <Card><Bullets items={whatToCheck(data)} /></Card>
     </>
@@ -246,6 +260,7 @@ function AnalystsAndEarnings({ symbol, detailed }: { symbol: string; detailed: b
   const beats = d.earnings.filter((e) => e.actual >= e.estimate).length;
   return (
     <>
+      {d.nextEarnings && <NextEarningsCard next={d.nextEarnings} />}
       {r && total > 0 && (
         <>
           <Heading>What analysts say</Heading>
@@ -322,4 +337,36 @@ function Fund({ data }: { data: StockData }) {
       )}
     </>
   );
+}
+
+// Yahoo Finance and Seeking Alpha show the next earnings date up front: prices often jump on that day.
+function NextEarningsCard({ next }: { next: NonNullable<Insights['nextEarnings']> }) {
+  const c = useColors();
+  const when = new Date(`${next.date}T12:00:00`);
+  const days = Math.max(0, Math.round((when.getTime() - Date.now()) / 864e5));
+  const time = next.hour === 'bmo' ? ' before the market opens' : next.hour === 'amc' ? ' after the market closes' : '';
+  return (
+    <>
+      <Heading>Next earnings report</Heading>
+      <Card>
+        <Text style={{ fontSize: 20, fontWeight: '800', color: c.ink }}>
+          {when.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+        </Text>
+        <Body>
+          {`${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}${time}. This is when the company shares its latest results, and the price often moves a lot that day.`}
+          {next.epsEstimate != null ? ` Analysts expect about $${next.epsEstimate.toFixed(2)} profit per share.` : ''}
+        </Body>
+      </Card>
+    </>
+  );
+}
+
+function NextEarnings({ symbol }: { symbol: string }) {
+  const [d, setD] = useState<Insights | null>(null);
+  useEffect(() => {
+    let live = true;
+    getInsights(symbol).then((x) => live && setD(x)).catch(() => {});
+    return () => { live = false; };
+  }, [symbol]);
+  return d?.nextEarnings ? <NextEarningsCard next={d.nextEarnings} /> : null;
 }
