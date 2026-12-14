@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MarketToday } from '@/components/MarketToday';
 import { useAuth } from '@/lib/auth';
 import { Body, Chip, s } from '@/components/ui';
-import { errorText, searchStocks } from '@/lib/api';
+import { errorText, prefetchStock, searchStocks } from '@/lib/api';
 import { useColors } from '@/lib/theme';
 import { clearRecent, getRecent, type Recent } from '@/lib/storage';
 import type { SearchHit } from '@/lib/types';
@@ -32,7 +32,7 @@ export default function Search() {
       setLoading(true);
       try {
         const r = await searchStocks(term);
-        if (live) { setHits(r); setError(r.length ? '' : 'No listed stocks match that search.'); }
+        if (live) { setHits(r); setError(r.length ? '' : 'No listed stocks match that search.'); if (r[0]) prefetchStock(r[0].symbol); }
       } catch (e) {
         if (live) setError(errorText(e));
       } finally {
@@ -151,7 +151,7 @@ export default function Search() {
         }
         renderItem={({ item }) => (
           <Pressable
-            onPress={() => open(item.symbol)}
+            onHoverIn={() => prefetchStock(item.symbol)} onPressIn={() => prefetchStock(item.symbol)} onPress={() => open(item.symbol)}
             accessibilityRole="button"
             style={({ pressed }) => ({ paddingVertical: 14, borderBottomWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1, flexDirection: 'row', gap: 12, alignItems: 'center' })}
           >

@@ -17,6 +17,8 @@ export type StockData = {
   changePct: number | null;
   dayHigh: number | null;
   dayLow: number | null;
+  open: number | null;
+  prevClose: number | null;
   quoteTime: number | null;
   marketCapM: number | null;
   metrics: Record<string, number>;
@@ -40,3 +42,7 @@ export type Peer = { symbol: string; name: string; price: number | null; changeP
 export type MarketFund = { symbol: string; name: string; blurb: string; price: number | null; change: number | null; changePct: number | null; time: number | null };
 export type SectorTile = { symbol: string; name: string; changePct: number | null };
 export type MarketData = { funds: MarketFund[]; news: NewsItem[]; sectors: SectorTile[] };
+
+export type ChartRange = '1d' | '5d' | '1mo' | '3mo' | '1y' | '5y';
+/** Price history: times in ms and prices, oldest first. prevClose is the close before the range starts. */
+export type Chart = { range: ChartRange; t: number[]; p: number[]; prevClose: number | null; currency: string; source: string };

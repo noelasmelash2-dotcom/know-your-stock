@@ -63,7 +63,29 @@ Features modeled on what popular stock research sites do well, rebuilt from scra
 
 These are our own rough estimates, not the ratings of those companies.
 
-Local testing without a real key: set `FINNHUB_BASE_URL` to a mock server.
+Layout ideas, also taken only from what those apps do well (no ads, no paywalls, no autoplay video, no clutter):
+
+| Layout change | Idea from |
+| --- | --- |
+| Big live price, then a clean line chart with 1D, 1W, 1M, 3M, 1Y, 5Y buttons; drag or hover to read past prices; green when up, red when down | Robinhood |
+| Key statistics grid right under the chart (previous close, open, day and 52-week range, market cap, P/E, dividend, beta, next earnings) | Yahoo Finance |
+| Jump-to buttons for each section | Stock Analysis |
+| Rewards and risks summary near the top | Simply Wall St |
+| Ticker and price stay in the top bar while scrolling | Robinhood, Yahoo Finance |
+| Grey placeholder shapes while loading instead of a spinner | All five |
+
+## Speed
+
+- Answers are kept in memory and in the browser tab (sessionStorage), so revisiting a stock is instant.
+- A stock starts loading when you hover over it or start tapping it, and the top search result loads while you type.
+- The same request made twice at once is only sent once.
+- The server and Vercel's CDN cache Finnhub answers, so popular stocks load from cache.
+- The stock price refreshes every 30 seconds and the 1D chart every minute while the page is open.
+
+The price chart uses Yahoo Finance's public chart endpoint, because Finnhub's free plan has no price history. It is unofficial: fine for a free personal project, but use a licensed provider before any commercial launch. If it fails, the chart hides itself.
+
+Local testing without a real key: set `FINNHUB_BASE_URL` and `CHART_BASE_URL` to a mock server.
+
 
 ## Before launching as a paid app
 

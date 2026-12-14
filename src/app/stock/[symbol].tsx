@@ -1,16 +1,18 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Platform, Pressable, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { BackBar } from '@/components/BackBar';
 import { SaveButton } from '@/components/SaveButton';
 import { NewsList } from '@/components/news';
+import { PriceChart, type Scrub } from '@/components/PriceChart';
+import { Anchor, AnchorContext, AtAGlance, JumpBar, KeyStats, Skeleton } from '@/components/stockLayout';
 import { FairValue, Peers, Performance, ProfitHistory, Scorecard } from '@/components/research';
 import { Body, Bullets, Card, Expandable, Heading, LevelPicker, MetricRow, RangeBar, RiskMeter, s } from '@/components/ui';
-import { errorText, getAbout, getInsights, getNews, getStock, type About } from '@/lib/api';
+import { errorText, getAbout, getInsights, getNews, getStock, peek, stockPath, type About } from '@/lib/api';
 import { knownEtf } from '@/lib/catalog';
 import { GLOSSARY } from '@/lib/glossary';
 import { addRecent } from '@/lib/storage';
-import { advanced, beginner, bullBear, ETF_CHECKLIST, etfBeginner, etfRows, figures, intermediate, money, pct, whatToCheck } from '@/lib/explain';
+import { advanced, beginner, ETF_CHECKLIST, etfBeginner, etfRows, figures, intermediate, money, pct, whatToCheck } from '@/lib/explain';
 import { useLevel } from '@/lib/level';
 import { useColors } from '@/lib/theme';
 import type { Insights, NewsItem, StockData } from '@/lib/types';
@@ -19,78 +21,122 @@ export default function StockScreen() {
   const { symbol } = useLocalSearchParams<{ symbol: string }>();
   const c = useColors();
   const { level } = useLevel();
-  const [data, setData] = useState<StockData | null>(null);
+  // Draw at once from any copy we already have (from a hover, the homepage, or an earlier visit).
+  // (On the website the first draw must match the server's, so the copy is applied right after.)
+  const [data, setData] = useState<StockData | null>(() => (Platform.OS === 'web' ? null : peek<StockData>(stockPath(symbol)) ?? null));
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [scrub, setScrub] = useState<Scrub>(null);
+  const [move, setMove] = useState<{ change: number; changePct: number; label: string } | null>(null);
+  const [nextEarnings, setNextEarnings] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const spots = useRef<Record<string, number>>({});
+  const anchors = useMemo(() => ({ set: (id: string, y: number) => { spots.current[id] = y; } }), []);
+  const jump = (id: string) => { const y = spots.current[id]; if (y != null) scroller.current?.scrollTo({ y: Math.max(0, y - 8), animated: true }); };
 
   const load = useCallback(async () => {
     setError('');
-    try { setData(await getStock(symbol)); } catch (e) { setError(errorText(e)); }
+    try { setData(await getStock(symbol)); } catch (e) { if (!peek(stockPath(symbol))) setError(errorText(e)); }
   }, [symbol]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { setData(peek<StockData>(stockPath(symbol)) ?? null); setScrub(null); setMove(null); load(); }, [load, symbol]);
+  // Keep the price live while the page is open.
+  useEffect(() => { const t = setInterval(load, 30_000); return () => clearInterval(t); }, [load]);
+  useEffect(() => {
+    let live = true;
+    setNextEarnings(null);
+    getInsights(symbol).then((x) => live && setNextEarnings(x.nextEarnings?.date ?? null)).catch(() => {});
+    return () => { live = false; };
+  }, [symbol]);
   useEffect(() => {
     if (!data) return;
     addRecent({ symbol: data.symbol, name: data.name });
-    if (Platform.OS === 'web') document.title = `${data.symbol} · ${data.name} | Know Your Stock`;
+    if (Platform.OS === 'web') document.title = `${data.symbol} ${money(data.price, data.currency)} · ${data.name} | Know Your Stock`;
   }, [data]);
   const refresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
   if (!data) {
     return (
       <View style={{ flex: 1 }}>
-      <BackBar title={symbol} />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
+        <BackBar title={symbol} />
         <Stack.Screen options={{ title: symbol }} />
         {error ? (
-          <>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
             <Body>{error}</Body>
             <Pressable onPress={load} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, justifyContent: 'center', borderRadius: 10, backgroundColor: c.ink }}>
               <Text style={[s.label, { color: c.bg }]}>Try again</Text>
             </Pressable>
-          </>
-        ) : <ActivityIndicator color={c.accent} size="large" />}
-      </View>
+          </View>
+        ) : <Skeleton />}
       </View>
     );
   }
 
   const f = figures(data);
   const fmt = (n: number) => money(n, data.currency);
-  const up = (data.change ?? 0) >= 0;
+  // What the big number and the line under it show: the point being dragged,
+  // else the move over the chosen chart range, else today's move.
+  const shownPrice = scrub ? scrub.price : data.price;
+  const delta = scrub
+    ? { change: scrub.change, pct: scrub.changePct, label: new Date(scrub.time).toLocaleString(undefined, move?.label === '1D' || move?.label === '1W' ? { weekday: 'short', hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: 'numeric' }) }
+    : move && move.label !== '1D'
+      ? { change: move.change, pct: move.changePct, label: `past ${({ '1W': 'week', '1M': 'month', '3M': '3 months', '1Y': 'year', '5Y': '5 years' } as Record<string, string>)[move.label] ?? move.label}` }
+      : data.change != null ? { change: data.change, pct: data.changePct ?? 0, label: 'today' } : null;
+  const up = (delta?.change ?? 0) >= 0;
+  const jumps = [
+    { id: 'score', label: data.kind === 'etf' ? 'Overview' : 'Scorecard' },
+    ...(data.kind === 'stock' ? [{ id: 'fair', label: 'Fair price' }] : []),
+    level === 'beginner' ? { id: 'perf', label: 'Price moves' } : { id: 'numbers', label: 'Key numbers' },
+    { id: 'news', label: 'News' },
+    ...(data.kind === 'stock' ? [{ id: 'peers', label: 'Similar' }] : []),
+  ];
 
   return (
+    <AnchorContext.Provider value={anchors}>
     <View style={{ flex: 1 }}>
-    <BackBar right={<SaveButton symbol={data.symbol} name={data.name} />} />
+    <BackBar
+      title={scrolled ? `${data.symbol}  ${money(data.price, data.currency)}` : undefined}
+      right={<SaveButton symbol={data.symbol} name={data.name} />}
+    />
     <ScrollView
+      ref={scroller}
+      onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 160)}
+      scrollEventThrottle={32}
       contentContainerStyle={{ padding: 16, paddingBottom: 48, maxWidth: 760, width: '100%', alignSelf: 'center' }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.accent} />}
     >
       <Stack.Screen options={{ title: data.symbol }} />
-      <Text style={[s.label, { color: c.mute }]}>{[data.symbol, data.exchange].filter(Boolean).join(' · ')}</Text>
+      <Text style={[s.label, { color: c.mute }]}>{[data.symbol, data.exchange, data.industry].filter(Boolean).join(' · ')}</Text>
       <Text style={{ fontSize: 26, lineHeight: 30, fontWeight: '800', color: c.ink, letterSpacing: -0.3 }}>{data.name}</Text>
-      {data.industry ? <Text style={[s.small, { color: c.mute }]}>{data.industry}</Text> : null}
 
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
-        <Text style={{ fontSize: 40, fontWeight: '800', color: c.ink, letterSpacing: -0.5 }}>{money(data.price, data.currency)}</Text>
-        {data.change != null && (
-          <Text style={{ fontSize: 18, fontWeight: '700', color: up ? c.up : c.down }}>
-            {up ? '▲' : '▼'} {money(Math.abs(data.change), data.currency)} ({pct(Math.abs(data.changePct ?? 0), 2)}) today
-          </Text>
-        )}
-      </View>
-      <Text style={[s.small, { color: c.mute }]}>
+      <Text style={{ fontSize: 42, fontWeight: '800', color: c.ink, letterSpacing: -0.8, marginTop: 10 }}>{money(shownPrice, data.currency)}</Text>
+      {delta ? (
+        <Text style={{ fontSize: 16, fontWeight: '700', color: up ? c.up : c.down }}>
+          {`${up ? '▲' : '▼'} ${money(Math.abs(delta.change), data.currency)} (${pct(Math.abs(delta.pct), 2)}) `}
+          <Text style={{ color: c.mute, fontWeight: '600' }}>{delta.label}</Text>
+        </Text>
+      ) : null}
+      <Text style={[s.small, { color: c.mute, fontSize: 13 }]}>
         {data.price == null
           ? 'Live price not available for this listing on the current data plan.'
-          : `Price as of ${new Date(data.quoteTime ?? data.fetchedAt).toLocaleString()}. Pull down to refresh.`}
+          : `Live price as of ${new Date(data.quoteTime ?? data.fetchedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}, ${new Date(data.quoteTime ?? data.fetchedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}. Updates every 30 seconds.`}
       </Text>
 
+      <PriceChart symbol={data.symbol} onScrub={setScrub} onRangeMove={setMove} />
+      <KeyStats data={data} nextEarnings={nextEarnings} />
+      <JumpBar items={jumps} onJump={jump} />
+
       <AboutCompany name={data.name} />
+      {data.kind === 'stock' && <AtAGlance data={data} />}
 
       <View style={{ marginTop: 18 }}><LevelPicker /></View>
 
       {data.kind === 'etf' ? (
-        <Fund data={data} />
+        <>
+          <Anchor id="score" />
+          <Fund data={data} />
+        </>
       ) : (
         <>
           {level === 'beginner' && <Beginner data={data} />}
@@ -99,6 +145,7 @@ export default function StockScreen() {
         </>
       )}
 
+      <Anchor id="perf" />
       <Performance data={data} level={level} />
 
       <Pressable
@@ -109,8 +156,10 @@ export default function StockScreen() {
         <Text style={[s.label, { color: c.ink }]}>{`Compare ${data.symbol} with another stock`}</Text>
       </Pressable>
 
+      <Anchor id="news" />
       <News symbol={data.symbol} />
 
+      <Anchor id="peers" />
       {data.kind === 'stock' && <Peers symbol={data.symbol} />}
 
       {f.lo52 != null && f.hi52 != null && data.price != null && (
@@ -124,10 +173,11 @@ export default function StockScreen() {
       )}
 
       <Text style={[s.small, { color: c.mute, marginTop: 28 }]}>
-        For education only, not financial advice. Data from Finnhub; figures can lag company filings. Explanations are generated from these numbers by simple rules.
+        For education only, not financial advice. Prices and company data from Finnhub; chart history from Yahoo Finance. Explanations are generated from these numbers by simple rules.
       </Text>
     </ScrollView>
     </View>
+    </AnchorContext.Provider>
   );
 }
 
@@ -142,7 +192,9 @@ function Beginner({ data }: { data: StockData }) {
         <RiskMeter step={b.risk.step} label={b.risk.level} />
         <Body>{b.risk.text}</Body>
       </Card>
+      <Anchor id="score" />
       <Scorecard data={data} />
+      <Anchor id="fair" />
       <FairValue data={data} level="beginner" />
       <NextEarnings symbol={data.symbol} />
       <Heading>Good to know</Heading>
@@ -160,20 +212,16 @@ function Beginner({ data }: { data: StockData }) {
 }
 
 function Intermediate({ data }: { data: StockData }) {
-  const c = useColors();
   const rows = intermediate(data);
-  const { bull, bear } = bullBear(data);
   return (
     <>
+      <Anchor id="score" />
       <Scorecard data={data} />
+      <Anchor id="fair" />
       <FairValue data={data} level="intermediate" />
+      <Anchor id="numbers" />
       <Heading>Key numbers, explained</Heading>
       <Card>{rows.map((r, i) => <MetricRow key={r.label} row={r} last={i === rows.length - 1} />)}</Card>
-      <Heading>The case for and against</Heading>
-      <View style={{ gap: 12 }}>
-        <Card title="Points in its favor">{bull.length ? <Bullets items={bull} color={c.up} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
-        <Card title="Points to watch">{bear.length ? <Bullets items={bear} color={c.down} /> : <Body muted>Nothing stands out in the numbers.</Body>}</Card>
-      </View>
       <AnalystsAndEarnings symbol={data.symbol} detailed={false} />
       <ProfitHistory data={data} />
     </>
@@ -184,8 +232,11 @@ function Advanced({ data }: { data: StockData }) {
   const groups = advanced(data);
   return (
     <>
+      <Anchor id="score" />
       <Scorecard data={data} />
+      <Anchor id="fair" />
       <FairValue data={data} level="advanced" />
+      <Anchor id="numbers" />
       {groups.map((g) => (
         <View key={g.title}>
           <Heading>{g.title}</Heading>
@@ -326,6 +377,7 @@ function Fund({ data }: { data: StockData }) {
         </>
       ) : (
         <>
+          <Anchor id="numbers" />
           <Heading>Key numbers</Heading>
           <Card>{rows.map((r, i) => <MetricRow key={r.label} row={r} last={i === rows.length - 1} />)}</Card>
           <Heading>Check before you buy</Heading>

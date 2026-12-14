@@ -2,7 +2,7 @@ import { cachedJson, errorResponse, finnhub } from '@/lib/finnhub';
 import { knownEtf } from '@/lib/catalog';
 import type { StockData } from '@/lib/types';
 
-type Quote = { c: number; d: number | null; dp: number | null; h: number; l: number; pc: number; t: number };
+type Quote = { c: number; d: number | null; dp: number | null; h: number; l: number; o: number; pc: number; t: number };
 type Profile = {
   name?: string; ticker?: string; exchange?: string; finnhubIndustry?: string; country?: string;
   currency?: string; marketCapitalization?: number; weburl?: string; logo?: string; ipo?: string;
@@ -57,6 +57,8 @@ export async function GET(_request: Request, { symbol }: { symbol: string }) {
       changePct: quote.dp,
       dayHigh: quote.h || null,
       dayLow: quote.l || null,
+      open: quote.o || null,
+      prevClose: quote.pc || null,
       quoteTime: quote.t ? quote.t * 1000 : null,
       marketCapM: profile.marketCapitalization ?? m.marketCapitalization ?? null,
       metrics: m,

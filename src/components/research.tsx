@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
 import { Body, Card, Heading, s } from '@/components/ui';
-import { getPeers } from '@/lib/api';
+import { getPeers, prefetchStock } from '@/lib/api';
 import { money, pct } from '@/lib/explain';
 import { fairValue, overall, performance, scorecard, type Factor } from '@/lib/scores';
 import { useColors } from '@/lib/theme';
@@ -223,7 +223,7 @@ export function Peers({ symbol }: { symbol: string }) {
           const up = (p.changePct ?? 0) >= 0;
           return (
             <View key={p.symbol} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, borderTopWidth: i === 0 ? 0 : 1, borderColor: c.line }}>
-              <Pressable onPress={() => open(p.symbol)} accessibilityRole="link" style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
+              <Pressable onHoverIn={() => prefetchStock(p.symbol)} onPressIn={() => prefetchStock(p.symbol)} onPress={() => open(p.symbol)} accessibilityRole="link" style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
                 <Text style={[s.label, { color: c.ink }]} numberOfLines={1}>{p.name}</Text>
                 <Text style={[s.small, { color: c.mute }]}>
                   {p.symbol}
@@ -270,7 +270,7 @@ export function SectorHeatMap({ sectors }: { sectors: SectorTile[] }) {
         {sectors.map((x) => (
           <Pressable
             key={x.symbol}
-            onPress={() => open(x.symbol)}
+            onHoverIn={() => prefetchStock(x.symbol)} onPressIn={() => prefetchStock(x.symbol)} onPress={() => open(x.symbol)}
             accessibilityRole="button"
             accessibilityLabel={`${x.name}, ${x.changePct == null ? 'no data' : `${x.changePct >= 0 ? 'up' : 'down'} ${pct(Math.abs(x.changePct), 2)}`}`}
             style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', minHeight: 64, borderRadius: 10, padding: 10, justifyContent: 'center', backgroundColor: shade(x.changePct), opacity: pressed ? 0.7 : 1 })}
