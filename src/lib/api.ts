@@ -28,7 +28,7 @@ export function errorText(e: unknown) {
 }
 
 export const getNews = (symbol: string) =>
-  get<{ items: NewsItem[] }>(`/api/news/${encodeURIComponent(symbol)}`).then((r) => r.items);
+  get<{ items: NewsItem[] }>(`/api/news/${encodeURIComponent(symbol)}`).then((r) => remember(r.items));
 
 export type About = { text: string; url: string; title: string };
 export const getAbout = (name: string) =>
@@ -36,4 +36,13 @@ export const getAbout = (name: string) =>
 
 export const getInsights = (symbol: string) => get<Insights>(`/api/insights/${encodeURIComponent(symbol)}`);
 
-export const getMarket = () => get<MarketData>('/api/market');
+export const getMarket = () => get<MarketData>('/api/market').then((m) => { remember(m.news); return m; });
+
+// Stories seen this visit, so tapping one opens its page without another request.
+const stories = new Map<string, NewsItem>();
+function remember(items: NewsItem[]) { for (const n of items) stories.set(n.id, n); return items; }
+export async function getStory(id: string, symbol?: string): Promise<NewsItem | null> {
+  if (stories.has(id)) return stories.get(id)!;
+  if (symbol) await getNews(symbol).catch(() => []); else await getMarket().catch(() => null);
+  return stories.get(id) ?? null;
+}

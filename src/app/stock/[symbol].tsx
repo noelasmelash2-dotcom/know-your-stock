@@ -198,7 +198,7 @@ function News({ symbol }: { symbol: string }) {
   return (
     <>
       <Heading>In the news</Heading>
-      <NewsList items={items} />
+      <NewsList items={items} symbol={symbol} />
       <Text style={[s.small, { color: c.mute, marginTop: 8 }]}>Headlines from the past two weeks. News can move a price fast, in either direction.</Text>
     </>
   );
