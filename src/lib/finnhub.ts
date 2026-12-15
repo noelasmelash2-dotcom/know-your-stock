@@ -1,6 +1,7 @@
 // Server-only helpers. Import this ONLY from +api.ts files so the key never
 // reaches the app bundle.
-const BASE = 'https://finnhub.io/api/v1';
+// FINNHUB_BASE_URL lets local tests point at a mock server.
+const BASE = process.env.FINNHUB_BASE_URL ?? 'https://finnhub.io/api/v1';
 
 export class MissingKeyError extends Error {}
 

@@ -1,4 +1,5 @@
-import { useColorScheme } from 'react-native';
+import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Platform, useColorScheme } from 'react-native';
 
 // Light = "Clean", dark = "Midnight" (picked by noel from the look mock-ups).
 const light = {
@@ -11,6 +12,21 @@ const dark = {
 };
 
 export type Colors = typeof light;
+const ThemeContext = createContext<Colors>(light);
+
+/**
+ * The website is pre-rendered on the server, which can't know the visitor's
+ * theme, so it renders light. The browser must render the same thing first
+ * (or React keeps the server's colors), then switch to dark right after.
+ */
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const scheme = useColorScheme();
+  const [mounted, setMounted] = useState(Platform.OS !== 'web');
+  useEffect(() => setMounted(true), []);
+  const colors = mounted && scheme === 'dark' ? dark : light;
+  return createElement(ThemeContext.Provider, { value: colors }, children);
+}
+
 export function useColors(): Colors {
-  return useColorScheme() === 'dark' ? dark : light;
+  return useContext(ThemeContext);
 }

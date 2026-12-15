@@ -2,8 +2,9 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { NewsList } from '@/components/news';
+import { SectorHeatMap } from '@/components/research';
 import { Heading, s } from '@/components/ui';
-import { getMarket } from '@/lib/api';
+import { getMarket, prefetchStock } from '@/lib/api';
 import { money, pct } from '@/lib/explain';
 import { MARKET_FUNDS, marketMood } from '@/lib/market';
 import { useColors } from '@/lib/theme';
@@ -41,7 +42,7 @@ export function MarketToday() {
           return (
             <View key={f.symbol} style={{ width: `${100 / cols}%`, padding: 5 }}>
               <Pressable
-                onPress={() => router.push({ pathname: '/stock/[symbol]', params: { symbol: f.symbol } })}
+                onHoverIn={() => prefetchStock(f.symbol)} onPressIn={() => prefetchStock(f.symbol)} onPress={() => router.push({ pathname: '/stock/[symbol]', params: { symbol: f.symbol } })}
                 accessibilityRole="button"
                 accessibilityLabel={`${f.name}, ${f.symbol}, ${f.changePct == null ? 'no data' : `${up ? 'up' : 'down'} ${pct(Math.abs(f.changePct), 2)}`}`}
                 style={({ pressed }) => ({
@@ -64,6 +65,8 @@ export function MarketToday() {
       <Text style={[s.small, { color: c.mute, marginTop: 6 }]}>
         Each index is shown through a popular fund that tracks it.{latest ? ` Updated ${new Date(latest).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.` : ''}
       </Text>
+
+      {m?.sectors?.length ? <SectorHeatMap sectors={m.sectors} /> : null}
 
       {m && m.news.length > 0 && (
         <>

@@ -46,6 +46,47 @@ Sign up, log in and saved watchlists use [Supabase](https://supabase.com). Until
 - `src/app/api/about+api.ts` fetches a short company description from Wikipedia (free, CC BY-SA; the page links back as required).
 - `src/lib/explain.ts` turns the numbers into plain-English explanations for each level.
 
+## Where the ideas came from
+
+Features modeled on what popular stock research sites do well, rebuilt from scratch on free Finnhub data with simple rules anyone can read in `src/lib/scores.ts`:
+
+| Feature | Idea from | Where in the app |
+| --- | --- | --- |
+| Scorecard shape (Value, Growth, Profits, Health, Dividend, Momentum) | Simply Wall St "Snowflake" | Stock page, all levels |
+| A+ to F letter grade for each factor | Seeking Alpha factor grades | Stock page scorecard |
+| "Is the price fair?" estimate with 1 to 5 stars and cheap/fair/pricey bar | Morningstar fair value and star rating | Stock page, all levels |
+| Next earnings date with analysts' estimate | Yahoo Finance, Seeking Alpha | Stock page |
+| Price moves over 1 week to 1 year, vs the S&P 500 | Yahoo Finance and TradingView performance views | Stock page |
+| Similar companies, with a Compare button | Yahoo Finance "People also watch", Morningstar competitors | Stock page |
+| Profit per share over the years (bar chart) | Yahoo Finance / Stock Analysis financials | Intermediate and Advanced |
+| Sector heat map | TradingView and Finviz heat maps | Homepage |
+
+These are our own rough estimates, not the ratings of those companies.
+
+Layout ideas, also taken only from what those apps do well (no ads, no paywalls, no autoplay video, no clutter):
+
+| Layout change | Idea from |
+| --- | --- |
+| Big live price, then a clean line chart with 1D, 1W, 1M, 3M, 1Y, 5Y buttons; drag or hover to read past prices; green when up, red when down | Robinhood |
+| Key statistics grid right under the chart (previous close, open, day and 52-week range, market cap, P/E, dividend, beta, next earnings) | Yahoo Finance |
+| Jump-to buttons for each section | Stock Analysis |
+| Rewards and risks summary near the top | Simply Wall St |
+| Ticker and price stay in the top bar while scrolling | Robinhood, Yahoo Finance |
+| Grey placeholder shapes while loading instead of a spinner | All five |
+
+## Speed
+
+- Answers are kept in memory and in the browser tab (sessionStorage), so revisiting a stock is instant.
+- A stock starts loading when you hover over it or start tapping it, and the top search result loads while you type.
+- The same request made twice at once is only sent once.
+- The server and Vercel's CDN cache Finnhub answers, so popular stocks load from cache.
+- The stock price refreshes every 30 seconds and the 1D chart every minute while the page is open.
+
+The price chart uses Yahoo Finance's public chart endpoint, because Finnhub's free plan has no price history. It is unofficial: fine for a free personal project, but use a licensed provider before any commercial launch. If it fails, the chart hides itself.
+
+Local testing without a real key: set `FINNHUB_BASE_URL` and `CHART_BASE_URL` to a mock server.
+
+
 ## Before launching as a paid app
 
 - **Data license:** Finnhub's free plan is for personal, non-commercial use. A paid app needs a commercial data license.

@@ -17,3 +17,18 @@ export function marketMood(changes: (number | null)[]) {
   const size = Math.abs(avg) < 0.3 ? 'barely moving' : Math.abs(avg) < 1 ? (avg > 0 ? 'up a little' : 'down a little') : avg > 0 ? 'up a lot' : 'down a lot';
   return `The market is ${size} today. ${up} of ${known.length} of these funds are up.`;
 }
+
+// Sector funds for the heat map: one popular fund per part of the economy.
+export const SECTORS = [
+  { symbol: 'XLK', name: 'Technology' },
+  { symbol: 'XLC', name: 'Communication' },
+  { symbol: 'XLY', name: 'Shopping & cars' },
+  { symbol: 'XLP', name: 'Everyday goods' },
+  { symbol: 'XLV', name: 'Health care' },
+  { symbol: 'XLF', name: 'Banks & finance' },
+  { symbol: 'XLI', name: 'Industrials' },
+  { symbol: 'XLE', name: 'Energy' },
+  { symbol: 'XLB', name: 'Materials' },
+  { symbol: 'XLU', name: 'Utilities' },
+  { symbol: 'XLRE', name: 'Real estate' },
+];

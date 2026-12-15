@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BackBar } from '@/components/BackBar';
 import { Body, Heading, s } from '@/components/ui';
+import { prefetchStock } from '@/lib/api';
 import { ETF_GROUPS, STOCK_GROUPS } from '@/lib/catalog';
 import { useColors } from '@/lib/theme';
 
@@ -50,7 +51,7 @@ export default function Browse() {
               {g.items.map((it, i) => (
                 <Pressable
                   key={it.symbol}
-                  onPress={() => router.push({ pathname: '/stock/[symbol]', params: { symbol: it.symbol } })}
+                  onHoverIn={() => prefetchStock(it.symbol)} onPressIn={() => prefetchStock(it.symbol)} onPress={() => router.push({ pathname: '/stock/[symbol]', params: { symbol: it.symbol } })}
                   accessibilityRole="button"
                   style={({ pressed }) => ({ minHeight: 56, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}
                 >
