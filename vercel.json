@@ -3,8 +3,10 @@
   "outputDirectory": "dist/client",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "dist/server/**"
+      "includeFiles": "dist/server/**",
+      "maxDuration": 60
     }
   },
+  "crons": [{ "path": "/api/cron/weekly", "schedule": "0 13 * * 1" }],
   "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
 }

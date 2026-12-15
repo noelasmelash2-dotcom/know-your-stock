@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { BackBar } from '@/components/BackBar';
 import { SaveButton } from '@/components/SaveButton';
+import { ShareButton } from '@/components/ShareButton';
 import { NewsList } from '@/components/news';
 import { PriceChart, type Scrub } from '@/components/PriceChart';
 import { Anchor, AnchorContext, AtAGlance, JumpBar, KeyStats, Skeleton } from '@/components/stockLayout';
@@ -97,7 +98,7 @@ export default function StockScreen() {
     <View style={{ flex: 1 }}>
     <BackBar
       title={scrolled ? `${data.symbol}  ${money(data.price, data.currency)}` : undefined}
-      right={<SaveButton symbol={data.symbol} name={data.name} />}
+      right={<View style={{ flexDirection: 'row', gap: 8 }}><ShareButton data={data} /><SaveButton symbol={data.symbol} name={data.name} /></View>}
     />
     <ScrollView
       ref={scroller}

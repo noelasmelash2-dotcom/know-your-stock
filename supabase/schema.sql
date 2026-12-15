@@ -22,3 +22,18 @@ create policy "add to own watchlist" on public.watchlist
 drop policy if exists "remove from own watchlist" on public.watchlist;
 create policy "remove from own watchlist" on public.watchlist
   for delete using (auth.uid() = user_id);
+
+-- Weekly "what changed" email. Only the server (with the service role key) reads
+-- or writes this table: RLS is on and there are no public policies.
+create table if not exists public.digest_subscribers (
+  id          uuid primary key default gen_random_uuid(),
+  email       text not null unique check (char_length(email) <= 320),
+  symbols     text[] not null default '{}',
+  token       text not null unique,
+  confirmed   boolean not null default false,
+  last_grades jsonb,
+  last_sent   timestamptz,
+  created_at  timestamptz not null default now()
+);
+
+alter table public.digest_subscribers enable row level security;

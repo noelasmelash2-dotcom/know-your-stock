@@ -94,3 +94,26 @@ Local testing without a real key: set `FINNHUB_BASE_URL` and `CHART_BASE_URL` to
 - **Store accounts:** an Apple Developer Program membership and a Google Play developer account.
 - **Subscriptions:** these have to use Apple and Google in-app purchases.
 - **Disclaimers:** keep the app educational. It is not financial advice.
+
+## Growth features
+
+| Feature | Where | Needs setup? |
+| --- | --- | --- |
+| Save to Home Screen | `public/manifest.json`, icons in `public/`, `InstallPrompt` on the homepage | No |
+| Tap any term for a plain-English meaning | `src/lib/terms.ts`, `TermLabel`/`TermBox` in `ui.tsx`, key stats grid | No |
+| Watchlist without an account | `src/lib/watchlist.ts` (this browser; the account's list when logged in), homepage "Your watchlist" | No |
+| Weekly "what changed" email | `src/lib/digest.ts`, `src/app/api/digest/*`, `src/app/api/cron/weekly+api.ts`, cron in `vercel.json` (Mondays 13:00 UTC) | Yes, see below |
+| Share card for TikTok/Instagram | `src/lib/shareCard.ts`, `ShareButton` on the stock page (1080×1350 image) | No |
+| Stock of the day, with a streak | `src/components/DailyLesson.tsx` (streak kept in this browser) | No |
+| Visitor counts | `@vercel/analytics` in `_layout.tsx` | Turn on Web Analytics in the Vercel project |
+
+### Turning on the weekly email
+
+1. Supabase (free): create a project, open SQL Editor, paste `supabase/schema.sql`, Run.
+2. Resend (free up to 3,000 emails a month): add and verify your own domain, then create an API key.
+   Until a domain is verified Resend only delivers to your own address.
+3. In Vercel → Settings → Environment Variables add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+   `RESEND_API_KEY`, `EMAIL_FROM` (like `Know Your Stock <hello@yourdomain.com>`) and `CRON_SECRET`
+   (any long random text). Redeploy.
+
+The sign-up form only appears once all of these are set. Sign-ups are double opt-in and every email has an unsubscribe link.

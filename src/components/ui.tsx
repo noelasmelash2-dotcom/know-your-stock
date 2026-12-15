@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import type { Read, Row } from '@/lib/explain';
+import { TERMS, type Term } from '@/lib/terms';
 import { useLevel } from '@/lib/level';
 import { useColors } from '@/lib/theme';
 import type { Level } from '@/lib/types';
@@ -43,12 +44,14 @@ const READ_LABEL: Record<Read, string> = { good: 'Strong', neutral: 'Okay', watc
 
 export function MetricRow({ row, last }: { row: Row; last?: boolean }) {
   const c = useColors();
+  const [open, setOpen] = useState(false);
+  const term = TERMS[row.label];
   const tagColor = row.read === 'good' ? c.up : row.read === 'watch' ? c.down : c.mute;
   return (
     <View style={[s.metric, !last && { borderBottomWidth: 1, borderColor: c.line }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-          <Text style={[s.label, { color: c.ink }]}>{row.label}</Text>
+          <TermLabel label={row.label} open={open} onToggle={term ? () => setOpen((o) => !o) : undefined} style={[s.label, { color: c.ink }]} />
           {row.read ? (
             <Text style={[s.tag, { color: tagColor, borderColor: tagColor }]}>{READ_LABEL[row.read]}</Text>
           ) : null}
@@ -56,6 +59,30 @@ export function MetricRow({ row, last }: { row: Row; last?: boolean }) {
         <Text style={[s.value, { color: c.ink }]}>{row.value}</Text>
       </View>
       <Text style={[s.small, { color: c.mute }]}>{row.meaning}</Text>
+      {open && term ? <TermBox term={term} /> : null}
+    </View>
+  );
+}
+
+/** A label with a dotted underline that opens its plain-English meaning. */
+export function TermLabel({ label, open, onToggle, style }: { label: string; open: boolean; onToggle?: () => void; style: StyleProp<TextStyle> }) {
+  const c = useColors();
+  if (!onToggle) return <Text style={style}>{label}</Text>;
+  return (
+    <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityHint="Shows what this means" hitSlop={6}>
+      <Text style={[style, { textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationColor: c.mute }]}>
+        {label}<Text style={{ color: c.mute, fontSize: 12 }}>{open ? '  ✕' : '  ⓘ'}</Text>
+      </Text>
+    </Pressable>
+  );
+}
+
+export function TermBox({ term }: { term: Term }) {
+  const c = useColors();
+  return (
+    <View style={{ marginTop: 6, padding: 12, borderRadius: 10, backgroundColor: c.bg, borderWidth: 1, borderColor: c.line, gap: 4 }}>
+      <Text style={[s.small, { color: c.ink }]}>{term.meaning}</Text>
+      <Text style={[s.small, { color: c.mute }]}>{`What's good or bad: ${term.read}`}</Text>
     </View>
   );
 }

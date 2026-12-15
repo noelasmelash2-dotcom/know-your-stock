@@ -1,0 +1,37 @@
+// Plain-English meanings for every number on a stock page. Tap a dotted label
+// to see one. "read" says what's usually good or bad, in one line.
+export type Term = { meaning: string; read: string };
+
+export const TERMS: Record<string, Term> = {
+  'Previous close': { meaning: 'The last price when the market closed on the previous trading day.', read: 'Today\'s move is measured from this price.' },
+  'Open': { meaning: 'The first price when the market opened today.', read: 'A big gap from the previous close usually means news came out overnight.' },
+  'Day range': { meaning: 'The lowest and highest price so far today.', read: 'A wide range means a jumpy day.' },
+  '52-week range': { meaning: 'The lowest and highest price over the past year.', read: 'Near the top means it has done well lately; near the bottom means it has struggled. Neither tells you what happens next.' },
+  'Market cap': { meaning: 'What the whole company is worth on the stock market: share price × number of shares.', read: 'Bigger companies usually swing less than small ones.' },
+  'Fund size': { meaning: 'How much money is invested in this fund.', read: 'Bigger funds are usually easier to buy and sell and tend to have lower fees.' },
+  'P/E ratio': { meaning: 'Price-to-earnings: how many dollars you pay for each $1 of yearly profit.', read: 'Around 15–25 is typical. Much higher means investors expect fast growth; much lower can mean a bargain or a problem.' },
+  'P/E (TTM)': { meaning: 'Price-to-earnings using the last 12 months of profit (TTM = trailing twelve months).', read: 'Around 15–25 is typical for big US companies.' },
+  'Dividend yield': { meaning: 'Cash the company pays shareholders each year, as a % of the share price.', read: '1–4% is common. Very high yields (over 6–7%) can be a warning that the payout may be cut.' },
+  'Beta': { meaning: 'How much the stock tends to move when the whole market moves. 1 = same as the market.', read: 'Above 1.3 is bumpier than the market; below 0.8 is calmer.' },
+  'Next earnings': { meaning: 'The date the company reports its latest quarterly results.', read: 'Prices often jump or drop a lot that day.' },
+  'Revenue growth': { meaning: 'How much the company\'s sales grew over the past year.', read: 'Over 10% is strong; below 0 means sales are shrinking.' },
+  'Revenue, 1 yr': { meaning: 'Sales growth over the last 12 months compared with the year before.', read: 'Over 10% is strong; below 0 means sales are shrinking.' },
+  'Revenue, 5 yr avg': { meaning: 'Average yearly sales growth over the past five years.', read: 'Steady growth over 5 years is more reliable than one good year.' },
+  'EPS, 1 yr': { meaning: 'Growth in earnings per share (profit ÷ number of shares) over the past year.', read: 'Growing EPS usually supports a rising share price over time.' },
+  'Net profit margin': { meaning: 'How many cents of profit the company keeps from each $1 of sales.', read: 'Over 15% is strong; negative means it is losing money.' },
+  'Net margin': { meaning: 'How many cents of profit the company keeps from each $1 of sales, after all costs.', read: 'Over 15% is strong; negative means it is losing money.' },
+  'Gross margin': { meaning: 'What is left from each $1 of sales after the direct cost of making the product.', read: 'High gross margins (over 50%) often mean strong pricing power, like software.' },
+  'Operating margin': { meaning: 'Profit from the main business, before interest and taxes, per $1 of sales.', read: 'Over 20% is strong for most industries.' },
+  'Return on equity': { meaning: 'Yearly profit for each $1 that shareholders have invested in the company.', read: 'Over 15% is strong. Very high numbers can come from lots of debt, so check that too.' },
+  'Debt to equity': { meaning: 'How much the company has borrowed compared with what shareholders own.', read: 'Under 1 is comfortable for most companies; over 2 is a lot.' },
+  'Debt / equity': { meaning: 'How much the company has borrowed compared with what shareholders own.', read: 'Under 1 is comfortable for most companies; over 2 is a lot.' },
+  'Current ratio': { meaning: 'Cash and other short-term assets compared with bills due within a year.', read: 'Above 1 means it can cover its near-term bills; under 1 can be tight.' },
+  'Payout ratio': { meaning: 'The share of profit the company pays out as dividends.', read: 'Under 75% is usually safe; over 100% means it pays more than it earns.' },
+  'Price / sales': { meaning: 'Share price compared with sales per share.', read: 'Useful when a company has no profit yet. Lower is cheaper.' },
+  'Price / book': { meaning: 'Share price compared with what the company owns minus what it owes, per share.', read: 'Matters most for banks and insurers. Under 1 can mean cheap.' },
+  'Price / free cash flow': { meaning: 'Share price compared with the cash the business actually generates per share.', read: 'Under 20 is generally reasonable; it\'s harder to fudge than profit.' },
+  'Beta (risk)': { meaning: 'How much the stock tends to move when the whole market moves.', read: 'Above 1.3 is bumpy, below 0.8 is calm.' },
+  '1-year price change': { meaning: 'How much the price moved over the past 52 weeks.', read: 'Past moves don\'t predict future ones.' },
+  '52-week high': { meaning: 'The highest price in the past year.', read: 'Close to it means it has done well lately.' },
+  '52-week low': { meaning: 'The lowest price in the past year.', read: 'Close to it means it has struggled lately.' },
+};

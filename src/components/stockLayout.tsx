@@ -1,9 +1,10 @@
 // Layout pieces for the stock page, modeled on the cleanest parts of the
 // biggest stock apps: Yahoo Finance's key-statistics grid, Stock Analysis's
 // jump-to tabs, Simply Wall St's rewards/risks summary, and skeleton loading.
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
-import { Card, Heading, s } from '@/components/ui';
+import { Card, Heading, s, TermBox, TermLabel } from '@/components/ui';
+import { TERMS } from '@/lib/terms';
 import { bigMoney, bullBear, figures, money, num, pct } from '@/lib/explain';
 import { useColors } from '@/lib/theme';
 import type { StockData } from '@/lib/types';
@@ -40,6 +41,7 @@ export function JumpBar({ items, onJump }: { items: { id: string; label: string 
 export function KeyStats({ data, nextEarnings }: { data: StockData; nextEarnings?: string | null }) {
   const c = useColors();
   const f = figures(data);
+  const [open, setOpen] = useState<string | null>(null);
   const m = (n: number | null) => money(n, data.currency);
   const cells: [string, string][] = [
     ['Previous close', m(data.prevClose)],
@@ -52,14 +54,18 @@ export function KeyStats({ data, nextEarnings }: { data: StockData; nextEarnings
     ['Beta', num(f.beta, 2)],
   ];
   if (nextEarnings) cells.push(['Next earnings', new Date(`${nextEarnings}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })]);
+  const term = open ? TERMS[open] : undefined;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
-      {cells.map(([k, v]) => (
-        <View key={k} style={{ width: '50%', paddingVertical: 10, paddingRight: 12, borderBottomWidth: 1, borderColor: c.line }}>
-          <Text style={[s.small, { color: c.mute, fontSize: 13 }]}>{k}</Text>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: c.ink }} numberOfLines={1}>{v}</Text>
-        </View>
-      ))}
+    <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+        {cells.map(([k, v]) => (
+          <View key={k} style={{ width: '50%', paddingVertical: 10, paddingRight: 12, borderBottomWidth: 1, borderColor: c.line }}>
+            <TermLabel label={k} open={open === k} onToggle={TERMS[k] ? () => setOpen((o) => (o === k ? null : k)) : undefined} style={[s.small, { color: c.mute, fontSize: 13 }]} />
+            <Text style={{ fontSize: 16, fontWeight: '700', color: c.ink }} numberOfLines={1}>{v}</Text>
+          </View>
+        ))}
+      </View>
+      {term ? <TermBox term={term} /> : <Text style={[s.small, { color: c.mute, fontSize: 12, marginTop: 6 }]}>Tap any underlined word to see what it means.</Text>}
     </View>
   );
 }
