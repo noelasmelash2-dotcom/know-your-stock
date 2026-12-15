@@ -77,6 +77,7 @@ export function errorText(e: unknown) {
   const code = e instanceof ApiError ? e.code : 'network';
   switch (code) {
     case 'missing_key': return 'The data key is not set up yet. Add FINNHUB_API_KEY to the .env file and restart.';
+    case 'bad_key': return 'The data service rejected the site\'s API key. Check FINNHUB_API_KEY in Vercel and redeploy.';
     case 'rate_limited': return 'Too many lookups in a short time. Wait a minute and try again.';
     case 'not_found': return 'We could not find that stock.';
     default: return 'Something went wrong getting the data. Check your connection and try again.';

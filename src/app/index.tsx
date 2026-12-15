@@ -2,7 +2,10 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { DailyLesson } from '@/components/DailyLesson';
+import { InstallPrompt } from '@/components/InstallPrompt';
 import { MarketToday } from '@/components/MarketToday';
+import { Watchlist } from '@/components/Watchlist';
 import { useAuth } from '@/lib/auth';
 import { Body, Chip, s } from '@/components/ui';
 import { errorText, prefetchStock, searchStocks } from '@/lib/api';
@@ -118,14 +121,9 @@ export default function Search() {
                 ))}
               </View>
             )}
-            {!q && auth.email && auth.watchlist.length > 0 && (
-              <View style={{ gap: 8 }}>
-                <Text style={[s.h2, { color: c.ink, marginBottom: 0 }]}>Your watchlist</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {auth.watchlist.map((w) => <Chip key={w.symbol} label={`★ ${w.symbol} · ${w.name}`} onPress={() => open(w.symbol)} />)}
-                </View>
-              </View>
-            )}
+            {!q && <InstallPrompt />}
+            {!q && <Watchlist />}
+            {!q && <DailyLesson />}
             {!q && <MarketToday />}
             {!q && recent.length > 0 && (
               <View style={{ gap: 8 }}>

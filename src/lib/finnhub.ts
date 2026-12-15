@@ -15,10 +15,12 @@ export async function finnhub<T>(path: string, params: Record<string, string>, t
   const hit = cache.get(key);
   if (hit && hit.until > Date.now()) return hit.value as T;
 
-  const token = process.env.FINNHUB_API_KEY;
+  // Trim: a key pasted with a stray space or line break is otherwise rejected.
+  const token = process.env.FINNHUB_API_KEY?.trim().replace(/^["']|["']$/g, '');
   if (!token) throw new MissingKeyError('FINNHUB_API_KEY is not set');
   const res = await fetch(`${BASE}${path}?${new URLSearchParams({ ...params, token })}`);
   if (res.status === 429) throw new Error('rate_limited');
+  if (res.status === 401) throw new Error('bad_key');
   if (!res.ok) throw new Error(`finnhub ${res.status}`);
   const value = (await res.json()) as T;
 
@@ -39,6 +41,9 @@ export function cachedJson(body: unknown, seconds: number) {
 export function errorResponse(e: unknown) {
   if (e instanceof MissingKeyError) {
     return Response.json({ error: 'missing_key' }, { status: 500 });
+  }
+  if (e instanceof Error && e.message === 'bad_key') {
+    return Response.json({ error: 'bad_key' }, { status: 500 });
   }
   if (e instanceof Error && e.message === 'rate_limited') {
     return Response.json({ error: 'rate_limited' }, { status: 429 });

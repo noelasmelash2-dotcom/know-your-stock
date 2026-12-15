@@ -1,18 +1,16 @@
-import { router } from 'expo-router';
 import { Pressable, Text } from 'react-native';
 import { s } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
 import { useColors } from '@/lib/theme';
+import { useWatchlist } from '@/lib/watchlist';
 
+// Works without an account: saves to this browser, or to the account when logged in.
 export function SaveButton({ symbol, name }: { symbol: string; name: string }) {
   const c = useColors();
-  const auth = useAuth();
-  if (!auth.enabled) return null;
-  const saved = auth.isSaved(symbol);
-  const onPress = () => (auth.email ? auth.toggleSaved({ symbol, name }) : router.push('/account'));
+  const w = useWatchlist();
+  const saved = w.isSaved(symbol);
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => w.toggle({ symbol, name })}
       accessibilityRole="button"
       accessibilityState={{ selected: saved }}
       accessibilityLabel={saved ? `Remove ${symbol} from watchlist` : `Save ${symbol} to watchlist`}
